@@ -6,7 +6,6 @@ import java.util.Map;
 import net.aoba.Aoba;
 import net.aoba.gui.GuiManager;
 import net.aoba.gui.UIElement;
-import net.aoba.gui.colors.Colors;
 import net.aoba.gui.components.ModuleComponent;
 import net.aoba.gui.components.ScrollComponent;
 import net.aoba.gui.components.StackPanelComponent;
@@ -18,7 +17,6 @@ import net.aoba.gui.types.ResizeMode;
 import net.aoba.gui.types.SizeToContent;
 import net.aoba.gui.types.Thickness;
 import net.aoba.gui.types.VerticalAlignment;
-import net.aoba.rendering.shaders.Shader;
 import net.aoba.module.Module;
 
 public class SearchWindow extends Window {
@@ -35,8 +33,8 @@ public class SearchWindow extends Window {
 		unbindProperty(UIElement.BackgroundProperty);
 		unbindProperty(UIElement.BorderProperty);
 		unbindProperty(UIElement.PaddingProperty);
-		setProperty(UIElement.BackgroundProperty, Shader.solid(Colors.Transparent));
-		setProperty(UIElement.BorderProperty, Shader.solid(Colors.Transparent));
+		setProperty(UIElement.BackgroundProperty, null);
+		setProperty(UIElement.BorderProperty, null);
 		setProperty(UIElement.PaddingProperty, new Thickness(2f)); // Small padding for moving.
 		setProperty(UIElement.BorderThicknessProperty, 0f);
 		setProperty(UIElement.WidthProperty, 350f);

@@ -37,7 +37,6 @@ import net.aoba.utils.types.MouseAction;
 import net.aoba.utils.types.MouseButton;
 
 public class ModuleComponent extends Component {
-	private static final Shader DEFAULT_SHADER = Shader.solid(Colors.Transparent);
 	private static final Map<Module, CloseableWindow> openSettingsWindows = new HashMap<>();
 
 	private final StringComponent nameComponent;
@@ -79,7 +78,7 @@ public class ModuleComponent extends Component {
 
 	public ModuleComponent() {
 		setProperty(UIElement.CursorProperty, CursorStyle.Click);
-		setProperty(UIElement.BorderProperty, Shader.solid(Colors.Transparent));
+		setProperty(UIElement.BorderProperty, null);
 		setProperty(UIElement.BorderThicknessProperty, 0f);
 		
 		toggleRectangleComponent = new RectangleComponent();
@@ -261,7 +260,7 @@ public class ModuleComponent extends Component {
 		if(module == null) {
 			nameComponent.setProperty(ForegroundProperty, Shader.solid(Colors.White));
 			toggleRectangleComponent.unbindProperty(UIElement.BackgroundProperty);
-			toggleRectangleComponent.setProperty(UIElement.BackgroundProperty, DEFAULT_SHADER);
+			toggleRectangleComponent.setProperty(UIElement.BackgroundProperty, null);
 			return;
 		}
 
@@ -277,7 +276,7 @@ public class ModuleComponent extends Component {
 			toggleRectangleComponent.bindProperty(UIElement.BackgroundProperty, GuiManager.buttonBackgroundColor);
 		}else {
 			toggleRectangleComponent.unbindProperty(UIElement.BackgroundProperty);
-			toggleRectangleComponent.setProperty(UIElement.BackgroundProperty, DEFAULT_SHADER);
+			toggleRectangleComponent.setProperty(UIElement.BackgroundProperty, null);
 		}
 	}
 }

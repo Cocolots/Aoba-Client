@@ -227,14 +227,26 @@ public abstract class UIElement {
 		if (coerce != null)
 			value = coerce.coerce(this, value);
 
-		T oldValue = (T) localProperties.get(property);
-		if (oldValue == null && !localProperties.containsKey(property))
+		boolean hasLocal = localProperties.containsKey(property);
+		T oldValue;
+		if (hasLocal) {
+			oldValue = (T) localProperties.get(property);
+		} else {
 			oldValue = property.getDefaultValue();
+		}
 
-		if (Objects.equals(oldValue, value))
-			return;
+		if (Objects.equals(oldValue, value)) {
+			if (hasLocal || value != null || !property.inherits()) {
+				return;
+			}
+			oldValue = getProperty(property);
+		}
 
 		localProperties.put(property, value);
+		if (Objects.equals(oldValue, value)) {
+			return;
+		}
+
 		onPropertyChanged(property, oldValue, value);
 
 		if (propertyBindings != null) {
