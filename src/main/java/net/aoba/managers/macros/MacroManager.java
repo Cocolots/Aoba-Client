@@ -43,10 +43,15 @@ import net.minecraft.client.Minecraft;
 public class MacroManager implements KeyDownListener {
 	private static final Minecraft MC = Minecraft.getInstance();
 
+	// File format version
+	private static final byte FILE_VERSION = 2;
+	
 	// Byte IDs — 0x00 is reserved as the flags terminator.
 	private static final byte FLAG_TERMINATOR = 0x00;
 	private static final byte FLAG_LOOPING = 0x01;
 	private static final byte FLAG_KEYBIND = 0x02;
+	private static final byte FLAG_VERSION = 0x03; // File version flag
+	private static final byte FLAG_PLAYBACK_MODE = 0x04; // Playback mode flag
 
 	private static final byte EVENT_KEY = 0x01;
 	private static final byte EVENT_CLICK = 0x02;
@@ -99,6 +104,8 @@ public class MacroManager implements KeyDownListener {
 		LinkedList<MacroEvent> events = new LinkedList<MacroEvent>();
 		boolean looping = false;
 		Keybind keybind = Keybind.from(InputConstants.UNKNOWN);
+		byte fileVersion = 1; // Default to version 1 (legacy)
+	Macro.PlaybackMode playbackMode = Macro.PlaybackMode.TIME_BASED;
 
 		try (DataInputStream in = new DataInputStream(new FileInputStream(filePath))) {
 			// Read flags until we hit the terminator (0x00).
@@ -107,6 +114,8 @@ public class MacroManager implements KeyDownListener {
 				switch (flag) {
 					case FLAG_LOOPING -> looping = true;
 					case FLAG_KEYBIND -> keybind = Keybind.from(InputConstants.Type.KEYBOARD.getOrCreate(in.readInt()));
+					case FLAG_VERSION -> fileVersion = in.readByte();
+				case FLAG_PLAYBACK_MODE -> playbackMode = Macro.PlaybackMode.values()[in.readByte()];
 					default -> {}
 				}
 			}
@@ -118,7 +127,14 @@ public class MacroManager implements KeyDownListener {
 				MacroEvent event = switch (eventId) {
 					case EVENT_KEY -> new KeyClickMacroEvent();
 					case EVENT_CLICK -> new MouseClickMacroEvent();
-					case EVENT_MOVE -> new MouseMoveMacroEvent();
+					case EVENT_MOVE -> {
+						if (fileVersion >= 2) {
+							yield new MouseMoveMacroEvent(); // Will read version internally
+						} else {
+							// Legacy: create with absolute coords, will be treated as legacy
+							yield new MouseMoveMacroEvent(0, 0, 0, true);
+						}
+					}
 					case EVENT_SCROLL -> new MouseScrollMacroEvent();
 					default -> null;
 				};
@@ -133,6 +149,7 @@ public class MacroManager implements KeyDownListener {
 		}
 
 		Macro newMacro = new Macro(events, looping, keybind);
+	newMacro.setPlaybackMode(playbackMode);
 		newMacro.setName(name);
 		return newMacro;
 	}
@@ -158,6 +175,12 @@ public class MacroManager implements KeyDownListener {
 						out.writeByte(FLAG_KEYBIND);
 						out.writeInt(macro.getKeybind().getKeyCode());
 					}
+					// Write file version
+					out.writeByte(FLAG_VERSION);
+					out.writeByte(FILE_VERSION);
+					// Write playback mode
+					out.writeByte(FLAG_PLAYBACK_MODE);
+					out.writeByte((byte) macro.getPlaybackMode().ordinal());
 					out.writeByte(FLAG_TERMINATOR);
 
 					// Write events.
