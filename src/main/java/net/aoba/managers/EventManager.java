@@ -166,4 +166,21 @@ public class EventManager {
 		}
 		return eventTypes;
 	}
+
+		/**
+		 * Fires an event by name (for script engine integration).
+		 *
+		 * @param eventName The name of the event (e.g., "TickListener", "SubtickListener", "PacketListener").
+		 * @param event     The event instance to fire.
+		 */
+		public void fireEventByName(String eventName, AbstractEvent event) {
+			try {
+				Class<? extends AbstractListener> listenerClass = (Class<? extends AbstractListener>) Class.forName("net.aoba.event.listeners." + eventName);
+				Fire(event);
+			} catch (ClassNotFoundException e) {
+				LogUtils.getLogger().warn("Event listener class not found: " + eventName);
+			} catch (Exception e) {
+				LogUtils.getLogger().error("Error firing event: " + eventName, e);
+			}
+		}
 }

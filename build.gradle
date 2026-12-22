@@ -49,6 +49,9 @@ dependencies {
     implementation("io.netty:netty-handler-proxy:${project.netty_version}") { transitive = false }
     implementation("io.netty:netty-codec-socks:${project.netty_version}") { transitive = false }
 
+    // Lua Scripting Engine (Luaj - Lua 5.4 for Java)
+    implementation "org.luaj:luaj-jse:3.0.1"
+
     // Test Dependencies
 	testImplementation platform('org.junit:junit-bom:5.14.3')
 	testImplementation 'org.junit.jupiter:junit-jupiter'

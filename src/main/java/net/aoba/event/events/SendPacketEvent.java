@@ -12,6 +12,7 @@ import java.util.ArrayList;
 
 import net.aoba.event.listeners.AbstractListener;
 import net.aoba.event.listeners.SendPacketListener;
+import net.aoba.managers.scripts.api.NetworkAPI;
 import net.minecraft.network.protocol.Packet;
 
 public class SendPacketEvent extends AbstractEvent {
@@ -32,6 +33,7 @@ public class SendPacketEvent extends AbstractEvent {
 
 	@Override
 	public void Fire(ArrayList<? extends AbstractListener> listeners) {
+			NetworkAPI.onPacketSent(packet);
 		for (AbstractListener listener : listeners) {
 			SendPacketListener sendPacketListener = (SendPacketListener) listener;
 			sendPacketListener.onSendPacket(this);

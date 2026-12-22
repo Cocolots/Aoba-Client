@@ -471,6 +471,9 @@ public class GuiManager implements KeyDownListener, TickListener, Render2DListen
 		GuiGraphicsExtractor drawContext = renderer.getDrawContext();
 		float tickDelta = renderer.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 
+		// Execute 2D render tasks from Lua scripts
+		AobaClient.getInstance().executeRenderTasks2D(renderer, tickDelta);
+
 		Matrix3x2fStack matrixStack = drawContext.pose();
 		matrixStack.pushMatrix();
 
