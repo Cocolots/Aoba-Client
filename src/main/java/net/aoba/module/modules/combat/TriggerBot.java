@@ -65,6 +65,10 @@ public class TriggerBot extends Module implements SubtickListener, TickListener 
 			.displayName("Ignore NPCs").description("Attempts to ignore NPCs based on the entity UUID.")
 			.defaultValue(true).build();
 
+	private final BooleanSetting ignoreEatingAndShield = BooleanSetting.builder().id("triggerbot_ignore_eating_shield")
+			.displayName("Ignore Eating/Shield").description("Prevents attacking while eating, drinking, or blocking with a shield.")
+			.defaultValue(true).build();
+
 	private final RangeSetting attackDelay = RangeSetting.builder().id("triggerbot_attack_delay")
 			.displayName("Attack Delay").description("Random delay in milliseconds between attacks (min, max).")
 			.defaultValue(new Range(50f, 150f)).minValue(0f).maxValue(1000f).step(10f).build();
@@ -92,6 +96,7 @@ public class TriggerBot extends Module implements SubtickListener, TickListener 
 		addSetting(ignoreInvisible);
 		addSetting(ignoreSleeping);
 		addSetting(ignoreNPCs);
+		addSetting(ignoreEatingAndShield);
 	}
 
 	@Override
@@ -123,6 +128,8 @@ public class TriggerBot extends Module implements SubtickListener, TickListener 
 		if (timeSinceAttackMs < nextAttackDelayMs)
 			return;
 		if (MC.player.getAttackStrengthScale(1.0f) < 1)
+			return;
+		if (ignoreEatingAndShield.getValue() && MC.player.isUsingItem())
 			return;
 
 		double reach = radius.getValue();
