@@ -30,7 +30,7 @@ import net.minecraft.world.item.Items;
 public class AutoOminousBottle extends Module implements ReceivePacketListener, ItemUsedListener, TickListener {
 	private static final long USE_TIMEOUT_MS = 10_000;
 
-	private final ConsumableSession session = new ConsumableSession();
+		private final ConsumableSession session = new ConsumableSession(USE_TIMEOUT_MS);
 	private ItemStack lastUsedItemStack;
 
 	private final BooleanSetting swapBack = BooleanSetting.builder().id("auto_ominous_bottle_swap_back")
@@ -107,7 +107,7 @@ public class AutoOminousBottle extends Module implements ReceivePacketListener, 
 
 	@Override
 	public void onTick(Pre event) {
-		if (MC.player == null || session.isExpired(System.currentTimeMillis(), USE_TIMEOUT_MS)) {
+			if (MC.player == null || session.isExpired(System.currentTimeMillis())) {
 			stopSession(MC.player != null);
 		}
 	}

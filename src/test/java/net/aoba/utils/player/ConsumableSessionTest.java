@@ -49,4 +49,50 @@ class ConsumableSessionTest {
 		assertThat(session.getPreviousSlot()).isEqualTo(-1);
 		assertThat(session.isExpired(5000, 1)).isFalse();
 	}
+
+	@Test
+	void constructorWithTimeoutUsesInternalTimeout() {
+		ConsumableSession session = new ConsumableSession(100);
+		session.start(0, 1, 1000);
+
+		assertThat(session.isExpired(1099)).isFalse();
+		assertThat(session.isExpired(1100)).isTrue();
+		assertThat(session.isExpired(900)).isFalse();
+		assertThat(session.getTimeoutMs()).isEqualTo(100);
+	}
+
+	@Test
+	void constructorWithPredicateUsesPredicateForExpiration() {
+		ConsumableSession session = new ConsumableSession(-1, s -> s.getItemSlot() == 5);
+		session.start(0, 5, 1000);
+
+		assertThat(session.isExpired(2000)).isTrue();
+
+		ConsumableSession session2 = new ConsumableSession(-1, s -> s.getItemSlot() == 5);
+		session2.start(0, 3, 1000);
+
+		assertThat(session2.isExpired(2000)).isFalse();
+	}
+
+	@Test
+	void predicateAndTimeoutBothWork() {
+		ConsumableSession session = new ConsumableSession(100, s -> s.getItemSlot() == 5);
+		session.start(0, 5, 1000);
+
+		assertThat(session.isExpired(1050)).isTrue();
+
+		ConsumableSession session2 = new ConsumableSession(100, s -> s.getItemSlot() == 5);
+		session2.start(0, 3, 1000);
+
+		assertThat(session2.isExpired(1050)).isTrue();
+	}
+
+	@Test
+	void noTimeoutAndNoPredicateNeverExpires() {
+		ConsumableSession session = new ConsumableSession();
+		session.start(0, 1, 1000);
+
+		assertThat(session.isExpired(5000)).isFalse();
+		assertThat(session.isExpired(10000)).isFalse();
+	}
 }

@@ -1,11 +1,28 @@
 package net.aoba.utils.player;
 
+import java.util.function.Predicate;
+
 /** Tracks one item-use action so every exit path can release input and slots. */
 public final class ConsumableSession {
 	private boolean active;
 	private int previousSlot = -1;
 	private int itemSlot = -1;
 	private long startedAtMs;
+	private long timeoutMs = -1;
+	private Predicate<ConsumableSession> expirationPredicate;
+
+	public ConsumableSession() {
+		this(-1, null);
+	}
+
+	public ConsumableSession(long timeoutMs) {
+		this(timeoutMs, null);
+	}
+
+	public ConsumableSession(long timeoutMs, Predicate<ConsumableSession> expirationPredicate) {
+		this.timeoutMs = timeoutMs;
+		this.expirationPredicate = expirationPredicate;
+	}
 
 	public boolean start(int selectedSlot, int itemSlot, long nowMs) {
 		if (active || itemSlot < 0) {
@@ -18,6 +35,20 @@ public final class ConsumableSession {
 		return true;
 	}
 
+	public boolean isExpired(long nowMs) {
+		if (!active) {
+			return false;
+		}
+		if (expirationPredicate != null && expirationPredicate.test(this)) {
+			return true;
+		}
+		if (timeoutMs >= 0 && nowMs >= startedAtMs && nowMs - startedAtMs >= timeoutMs) {
+			return true;
+		}
+		return false;
+	}
+
+	@Deprecated
 	public boolean isExpired(long nowMs, long timeoutMs) {
 		return active && timeoutMs >= 0 && nowMs >= startedAtMs && nowMs - startedAtMs >= timeoutMs;
 	}
@@ -49,5 +80,13 @@ public final class ConsumableSession {
 
 	public long getStartedAtMs() {
 		return startedAtMs;
+	}
+
+	public long getTimeoutMs() {
+		return timeoutMs;
+	}
+
+	public Predicate<ConsumableSession> getExpirationPredicate() {
+		return expirationPredicate;
 	}
 }

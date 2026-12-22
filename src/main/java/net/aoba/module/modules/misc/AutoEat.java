@@ -33,7 +33,7 @@ import net.minecraft.world.item.Items;
 public class AutoEat extends Module implements FoodLevelListener, PlayerHealthListener, ItemUsedListener, TickListener {
 	private static final long USE_TIMEOUT_MS = 10_000;
 
-	private final ConsumableSession session = new ConsumableSession();
+		private final ConsumableSession session = new ConsumableSession(USE_TIMEOUT_MS, s -> MC.player != null && !MC.player.getFoodData().needsFood());
 	private ItemStack lastUsedItemStack;
 	private boolean fillingToFull;
 
@@ -195,7 +195,7 @@ public class AutoEat extends Module implements FoodLevelListener, PlayerHealthLi
 			stopSession(false);
 			return;
 		}
-		if (session.isExpired(System.currentTimeMillis(), USE_TIMEOUT_MS)) {
+			if (session.isExpired(System.currentTimeMillis())) {
 			stopSession(true);
 			fillingToFull = false;
 		}
