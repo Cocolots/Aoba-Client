@@ -17,7 +17,8 @@ import org.luaj.vm2.lib.OneArgFunction;
 import org.luaj.vm2.lib.TwoArgFunction;
 
 import net.aoba.Aoba;
-import net.aoba.event.EventManager;
+import net.aoba.AobaClient;
+import net.aoba.managers.EventManager;
 import net.aoba.event.events.*;
 import net.aoba.event.listeners.*;
 import net.aoba.managers.scripts.LuaModule;
@@ -122,7 +123,7 @@ public class EventAPI {
                         }
                         callback.invoke(luaArgs);
                     } catch (Exception e) {
-                        Aoba.LOGGER.error("Error in event callback for {}: {}", eventName, e.getMessage());
+                        AobaClient.LOGGER.error("Error in event callback for {}: {}", eventName, e.getMessage());
                     }
                 }
             }

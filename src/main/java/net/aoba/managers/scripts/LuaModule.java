@@ -14,12 +14,14 @@ import org.luaj.vm2.LuaTable;
 import org.luaj.vm2.LuaValue;
 
 import net.aoba.Aoba;
+import net.aoba.AobaClient;
 import net.aoba.module.Category;
 import net.aoba.module.Module;
-import net.aoba.module.ModuleManager;
+import net.aoba.managers.ModuleManager;
 import net.aoba.settings.Setting;
 import net.aoba.settings.types.*;
 import net.aoba.managers.scripts.ScriptPermission;
+import net.aoba.managers.scripts.api.EventAPI;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -133,22 +135,23 @@ public class LuaModule extends Module {
                 break;
             }
             case "enum": {
+                            // For enum settings, use StringSetting since we can't create enum values from Lua without the enum class
                 String defaultValue = table.get("default").optjstring("");
                 LuaValue values = table.get("values");
                 String[] options = new String[0];
                 if (values.istable()) {
                     List<String> opts = new ArrayList<>();
-                    for (LuaValue v : values.checktable().values()) {
-                        opts.add(v.tojstring());
+                                for (LuaValue key : values.checktable().keys()) {
+                                    opts.add(values.checktable().get(key).tojstring());
                     }
                     options = opts.toArray(new String[0]);
                 }
-                EnumSetting s = EnumSetting.builder()
+                            // Use StringSetting with the first option as default if available
+                            StringSetting s = StringSetting.builder()
                     .id(scriptName + "_" + name)
                     .displayName(displayName)
                     .description(description)
-                    .defaultValue(defaultValue)
-                    .values(options)
+                                .defaultValue(defaultValue.isEmpty() && options.length > 0 ? options[0] : defaultValue)
                     .build();
                 setting = s;
                 break;
@@ -159,7 +162,7 @@ public class LuaModule extends Module {
                     .id(scriptName + "_" + name)
                     .displayName(displayName)
                     .description(description)
-                    .defaultValue(defaultValue)
+                                .defaultValue(net.aoba.utils.input.Keybind.from(defaultValue))
                     .build();
                 setting = s;
                 break;
@@ -199,7 +202,7 @@ public class LuaModule extends Module {
                 String eventName = key.tojstring();
                 LuaValue callback = eventsTable.get(key);
                 if (callback.isfunction()) {
-                    EventAPI.subscribe(this, eventName, callback.checkfunction());
+                            net.aoba.managers.scripts.api.EventAPI.subscribe(this, eventName, callback.checkfunction());
                 }
             }
         }
@@ -207,40 +210,50 @@ public class LuaModule extends Module {
     
     @Override
     public void onEnable() {
-        super.onEnable();
         for (LuaFunction cb : enableCallbacks) {
             try {
                 cb.call();
             } catch (Exception e) {
-                Aoba.LOGGER.error("Error in onEnable for {}: {}", getName(), e.getMessage());
+                    AobaClient.LOGGER.error("Error in onEnable for {}: {}", getName(), e.getMessage());
             }
         }
     }
     
     @Override
     public void onDisable() {
-        super.onDisable();
         for (LuaFunction cb : disableCallbacks) {
             try {
                 cb.call();
             } catch (Exception e) {
-                Aoba.LOGGER.error("Error in onDisable for {}: {}", getName(), e.getMessage());
+                    AobaClient.LOGGER.error("Error in onDisable for {}: {}", getName(), e.getMessage());
             }
         }
     }
     
     @Override
+        public void onToggle() {
+            // Called when module state changes (both enable and disable)
+        }
+    
     public void onTick(net.aoba.event.events.TickEvent.Pre event) {
-        super.onTick(event);
         for (LuaFunction cb : tickCallbacks) {
             try {
-                cb.call(LuaValue.valueOf(event.getType().ordinal()));
+                    cb.call(LuaValue.valueOf("PRE"));
             } catch (Exception e) {
-                Aoba.LOGGER.error("Error in onTick for {}: {}", getName(), e.getMessage());
+                    AobaClient.LOGGER.error("Error in onTick for {}: {}", getName(), e.getMessage());
             }
         }
-    }
+        }
     
+        public void onTick(net.aoba.event.events.TickEvent.Post event) {
+            for (LuaFunction cb : tickCallbacks) {
+                try {
+                    cb.call(LuaValue.valueOf("POST"));
+                } catch (Exception e) {
+                    AobaClient.LOGGER.error("Error in onTick for {}: {}", getName(), e.getMessage());
+            }
+        }
+    }    
     public String getScriptName() {
         return scriptName;
     }
@@ -295,7 +308,8 @@ public class LuaModule extends Module {
             LuaTable permissionsTable = permissionsValue.checktable();
             Set<ScriptPermission> permissions = EnumSet.noneOf(ScriptPermission.class);
         
-            for (LuaValue value : permissionsTable.values()) {
+                    for (LuaValue key : permissionsTable.keys()) {
+                        LuaValue value = permissionsTable.get(key);
                 String permName = value.tojstring();
                 try {
                     ScriptPermission perm = ScriptPermission.valueOf(permName.toUpperCase());

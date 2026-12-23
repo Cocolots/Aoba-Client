@@ -17,11 +17,14 @@ import org.luaj.vm2.lib.TwoArgFunction;
 import org.luaj.vm2.lib.ThreeArgFunction;
 
 import net.aoba.Aoba;
+import net.aoba.AobaClient;
 import net.aoba.module.Category;
 import net.aoba.module.Module;
-import net.aoba.module.ModuleManager;
+import net.aoba.managers.ModuleManager;
 import net.aoba.managers.scripts.LuaModule;
 import net.aoba.managers.scripts.ScriptManager;
+import net.aoba.managers.scripts.ScriptPermission;
+import net.aoba.managers.scripts.ScriptAPI;
 
 import java.util.List;
 
@@ -36,12 +39,11 @@ public class ModuleAPI {
             @Override
             public LuaValue call(LuaValue name, LuaValue description, LuaValue category) {
                 if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.MODULE_REGISTER)) {
-                    Aoba.LOGGER.warn("[Script:{}] Permission denied: MODULE_REGISTER required for module.create", scriptName);
+                                    AobaClient.LOGGER.warn("[Script:{}] Permission denied: MODULE_REGISTER required for module.create", scriptName);
                     return LuaValue.NIL;
                 }
-                String catName = category.tojstring().toUpperCase();
+                String catName = category.tojstring();
                 Category cat = Category.of(catName);
-                if (cat == null) cat = Category.OTHER;
                 
                 // Create module table for the script to populate
                 LuaTable moduleTable = new LuaTable();
@@ -58,7 +60,7 @@ public class ModuleAPI {
             @Override
             public LuaValue call(LuaValue moduleTable) {
                 if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.MODULE_REGISTER)) {
-                    Aoba.LOGGER.warn("[Script:{}] Permission denied: MODULE_REGISTER required for module.register", scriptName);
+                                    AobaClient.LOGGER.warn("[Script:{}] Permission denied: MODULE_REGISTER required for module.register", scriptName);
                     return LuaValue.valueOf(false);
                 }
                 if (!moduleTable.istable()) return LuaValue.valueOf(false);
@@ -66,9 +68,8 @@ public class ModuleAPI {
                 LuaTable table = moduleTable.checktable();
                 String name = table.get("name").tojstring();
                 String desc = table.get("description").optjstring("");
-                String catName = table.get("category").optjstring("OTHER").toUpperCase();
+                String catName = table.get("category").optjstring("Other");
                 Category cat = Category.of(catName);
-                if (cat == null) cat = Category.OTHER;
                 
                 // Get the script's globals
                 Globals globals = ScriptManager.getInstance().getScriptState(scriptName);
@@ -92,7 +93,7 @@ public class ModuleAPI {
         module.set("get", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue name) {
-                Module m = ModuleManager.getInstance().getModuleByName(name.tojstring());
+                Module m = Aoba.getInstance().moduleManager.getModuleByName(name.tojstring());
                 if (m != null) {
                     return moduleToTable(m);
                 }
@@ -104,8 +105,8 @@ public class ModuleAPI {
         module.set("getState", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue name) {
-                Module m = ModuleManager.getInstance().getModuleByName(name.tojstring());
-                return m != null ? LuaValue.valueOf(m.getState()) : LuaValue.NIL;
+                                Module m = Aoba.getInstance().moduleManager.getModuleByName(name.tojstring());
+                                return m != null ? LuaValue.valueOf(m.state.getValue()) : LuaValue.NIL;
             }
         });
         
@@ -114,12 +115,12 @@ public class ModuleAPI {
             @Override
             public LuaValue call(LuaValue name, LuaValue state) {
                 if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.MODULE_MANAGE)) {
-                    Aoba.LOGGER.warn("[Script:{}] Permission denied: MODULE_MANAGE required for module.setState", scriptName);
+                            AobaClient.LOGGER.warn("[Script:{}] Permission denied: MODULE_MANAGE required for module.setState", scriptName);
                     return LuaValue.valueOf(false);
                 }
-                Module m = ModuleManager.getInstance().getModuleByName(name.tojstring());
+                        Module m = Aoba.getInstance().moduleManager.getModuleByName(name.tojstring());
                 if (m != null) {
-                    m.setState(state.toboolean());
+                            m.state.setValue(state.toboolean());
                     return LuaValue.valueOf(true);
                 }
                 return LuaValue.valueOf(false);
@@ -131,10 +132,10 @@ public class ModuleAPI {
             @Override
             public LuaValue call(LuaValue name) {
                 if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.MODULE_MANAGE)) {
-                    Aoba.LOGGER.warn("[Script:{}] Permission denied: MODULE_MANAGE required for module.toggle", scriptName);
+                            AobaClient.LOGGER.warn("[Script:{}] Permission denied: MODULE_MANAGE required for module.toggle", scriptName);
                     return LuaValue.valueOf(false);
                 }
-                Module m = ModuleManager.getInstance().getModuleByName(name.tojstring());
+                        Module m = Aoba.getInstance().moduleManager.getModuleByName(name.tojstring());
                 if (m != null) {
                     m.toggle();
                     return LuaValue.valueOf(true);
@@ -147,7 +148,7 @@ public class ModuleAPI {
         module.set("getAll", new ZeroArgFunction() {
             @Override
             public LuaValue call() {
-                List<Module> modules = ModuleManager.getInstance().getModules();
+                        List<Module> modules = Aoba.getInstance().moduleManager.modules;
                 LuaTable table = new LuaTable();
                 int idx = 1;
                 for (Module m : modules) {
@@ -161,10 +162,10 @@ public class ModuleAPI {
         module.set("getByCategory", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue category) {
-                Category cat = Category.of(category.tojstring().toUpperCase());
+                        Category cat = Category.of(category.tojstring());
                 if (cat == null) return new LuaTable();
                 
-                List<Module> modules = ModuleManager.getInstance().getModulesByCategory(cat);
+                        List<Module> modules = Aoba.getInstance().moduleManager.modules.stream().filter(m -> m.getCategory() == cat).toList();
                 LuaTable table = new LuaTable();
                 int idx = 1;
                 for (Module m : modules) {
@@ -178,7 +179,7 @@ public class ModuleAPI {
         module.set("getEnabled", new ZeroArgFunction() {
             @Override
             public LuaValue call() {
-                List<Module> modules = ModuleManager.getInstance().getEnabledModules();
+                        List<Module> modules = Aoba.getInstance().moduleManager.modules.stream().filter(m -> m.state.getValue()).toList();
                 LuaTable table = new LuaTable();
                 int idx = 1;
                 for (Module m : modules) {
@@ -192,8 +193,8 @@ public class ModuleAPI {
         module.set("isEnabled", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue name) {
-                Module m = ModuleManager.getInstance().getModuleByName(name.tojstring());
-                return m != null ? LuaValue.valueOf(m.getState()) : LuaValue.valueOf(false);
+                        Module m = Aoba.getInstance().moduleManager.getModuleByName(name.tojstring());
+                        return m != null ? LuaValue.valueOf(m.state.getValue()) : LuaValue.valueOf(false);
             }
         });
     }
@@ -203,8 +204,8 @@ public class ModuleAPI {
         table.set("name", LuaValue.valueOf(m.getName()));
         table.set("description", LuaValue.valueOf(m.getDescription()));
         table.set("category", LuaValue.valueOf(m.getCategory().getName()));
-        table.set("enabled", LuaValue.valueOf(m.getState()));
-        table.set("keybind", LuaValue.valueOf(m.getKeybind()));
+            table.set("enabled", LuaValue.valueOf(m.state.getValue()));
+            table.set("keybind", LuaValue.valueOf(m.getBind().getValue().getKeyCode()));
         table.set("isLuaModule", LuaValue.valueOf(m instanceof LuaModule));
         
         // Settings
@@ -212,8 +213,8 @@ public class ModuleAPI {
         int idx = 1;
         for (net.aoba.settings.Setting<?> s : m.getSettings()) {
             LuaTable st = new LuaTable();
-            st.set("id", LuaValue.valueOf(s.getId()));
-            st.set("name", LuaValue.valueOf(s.getDisplayName()));
+                st.set("id", LuaValue.valueOf(s.ID));
+                st.set("name", LuaValue.valueOf(s.displayName));
             st.set("type", LuaValue.valueOf(s.getClass().getSimpleName().replace("Setting", "").toLowerCase()));
             settings.set(idx++, st);
         }

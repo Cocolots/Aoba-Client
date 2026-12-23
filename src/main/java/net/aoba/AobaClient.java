@@ -21,6 +21,7 @@
  */
 package net.aoba;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
@@ -81,7 +82,7 @@ public class AobaClient {
 	public Compositor compositor;
 
 		// Script engine render tasks
-		private final List<java.util.function.Consumer<net.minecraft.client.gui.GuiGraphics>> renderTasks2D = new ArrayList<>();
+				private final List<java.util.function.Consumer<Renderer2D>> renderTasks2D = new ArrayList<>();
 		private final List<java.util.function.Consumer<net.aoba.rendering.WorldRenderContext>> renderTasks3D = new ArrayList<>();
 
 		// Auto walk
@@ -218,11 +219,11 @@ public class AobaClient {
 	}
 
 			// Render task methods for script engine
-			public void addRenderTask(java.util.function.Consumer<net.minecraft.client.gui.GuiGraphics> task) {
+						public void addRenderTask(java.util.function.Consumer<Renderer2D> task) {
 				renderTasks2D.add(task);
 			}
 
-			public void removeRenderTask(java.util.function.Consumer<net.minecraft.client.gui.GuiGraphics> task) {
+						public void removeRenderTask(java.util.function.Consumer<Renderer2D> task) {
 				renderTasks2D.remove(task);
 			}
 
@@ -234,7 +235,7 @@ public class AobaClient {
 				renderTasks3D.remove(task);
 			}
 
-			public List<java.util.function.Consumer<net.minecraft.client.gui.GuiGraphics>> getRenderTasks2D() {
+						public List<java.util.function.Consumer<Renderer2D>> getRenderTasks2D() {
 				return renderTasks2D;
 			}
 
@@ -257,5 +258,35 @@ public class AobaClient {
 
 			public void setForwardSpeed(float forwardSpeed) {
 				this.forwardSpeed = forwardSpeed;
+			}
+
+			// Static helper methods
+			public static AobaClient getInstance() {
+				return Aoba.getInstance();
+			}
+
+			public File getConfigDir() {
+				return FabricLoader.getInstance().getConfigDir().toFile();
+			}
+
+			// Execute render tasks
+			public void executeRenderTasks2D(Renderer2D renderer, float tickDelta) {
+				for (var task : renderTasks2D) {
+					try {
+						task.accept(renderer);
+					} catch (Exception e) {
+						LOGGER.error("Error executing 2D render task", e);
+					}
+				}
+			}
+
+			public void executeRenderTasks3D(net.aoba.rendering.WorldRenderContext context) {
+				for (var task : renderTasks3D) {
+					try {
+						task.accept(context);
+					} catch (Exception e) {
+						LOGGER.error("Error executing 3D render task", e);
+					}
+				}
 			}
 }

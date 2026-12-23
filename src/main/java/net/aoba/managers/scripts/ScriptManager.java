@@ -13,8 +13,9 @@ import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.lib.jse.JsePlatform;
 
 import net.aoba.Aoba;
+import net.aoba.AobaClient;
 import net.aoba.module.Module;
-import net.aoba.module.ModuleManager;
+import net.aoba.managers.ModuleManager;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -32,7 +33,7 @@ public class ScriptManager {
     private final List<String> loadErrors = new ArrayList<>();
     private final File scriptsDir;
     
-    private ScriptManager() {
+    public ScriptManager() {
         this.scriptsDir = new File(Aoba.getInstance().getConfigDir(), "scripts");
         if (!scriptsDir.exists()) {
             scriptsDir.mkdirs();
@@ -47,11 +48,11 @@ public class ScriptManager {
     }
     
     public void initialize() {
-        Aoba.LOGGER.info("Initializing Lua Script Engine...");
+            AobaClient.LOGGER.info("Initializing Lua Script Engine...");
         discoverScripts();
         ScriptLoader.createAllExamples();
         loadAllScripts();
-        Aoba.LOGGER.info("Lua Script Engine initialized. Loaded {} scripts.", loadedModules.size());
+            AobaClient.LOGGER.info("Lua Script Engine initialized. Loaded {} scripts.", loadedModules.size());
     }
     
     private void discoverScripts() {
@@ -72,7 +73,7 @@ public class ScriptManager {
                 loadScript(entry.getKey(), entry.getValue());
             } catch (Exception e) {
                 String error = "Failed to load script " + entry.getKey() + ": " + e.getMessage();
-                Aoba.LOGGER.error(error, e);
+                            AobaClient.LOGGER.error(error, e);
                 loadErrors.add(error);
             }
         }
@@ -103,7 +104,7 @@ public class ScriptManager {
         }
         
         scriptStates.put(name, globals);
-        Aoba.LOGGER.info("Loaded Lua script: {}", name);
+                AobaClient.LOGGER.info("Loaded Lua script: {}", name);
     }
     
     private void sandboxGlobals(Globals globals) {
@@ -124,8 +125,8 @@ public class ScriptManager {
     public void unloadScript(String name) {
         LuaModule module = loadedModules.remove(name);
         if (module != null) {
-            ModuleManager.getInstance().removeModule(module);
-            Aoba.LOGGER.info("Unloaded Lua module: {}", module.getName());
+                Aoba.getInstance().moduleManager.removeModule(module);
+                AobaClient.LOGGER.info("Unloaded Lua module: {}", module.getName());
         }
         scriptStates.remove(name);
     }
@@ -145,14 +146,14 @@ public class ScriptManager {
     public void registerLuaModule(LuaModule module) {
         String name = module.getScriptName();
         loadedModules.put(name, module);
-        ModuleManager.getInstance().addModule(module);
-        Aoba.LOGGER.info("Registered Lua module: {} from script {}", module.getName(), name);
+            Aoba.getInstance().moduleManager.addModule(module);
+            AobaClient.LOGGER.info("Registered Lua module: {} from script {}", module.getName(), name);
     }
     
     public void unregisterLuaModule(String scriptName) {
         LuaModule module = loadedModules.remove(scriptName);
         if (module != null) {
-            ModuleManager.getInstance().removeModule(module);
+                Aoba.getInstance().moduleManager.removeModule(module);
         }
     }
     
@@ -187,9 +188,9 @@ public class ScriptManager {
     public void setScriptEnabled(String name, boolean enabled) {
         LuaModule module = loadedModules.get(name);
         if (module != null) {
-            if (enabled && !module.getState()) {
+                if (enabled && !module.state.getValue()) {
                 module.enable();
-            } else if (!enabled && module.getState()) {
+                } else if (!enabled && module.state.getValue()) {
                 module.disable();
             }
         }

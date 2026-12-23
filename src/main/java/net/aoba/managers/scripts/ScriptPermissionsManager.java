@@ -13,6 +13,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
 import net.aoba.Aoba;
+import net.aoba.AobaClient;
 
 import java.io.File;
 import java.io.FileReader;
@@ -74,17 +75,17 @@ public class ScriptPermissionsManager {
                 }
             }
         } catch (IOException e) {
-            Aoba.LOGGER.error("Failed to load script permissions", e);
-        }
+                                AobaClient.LOGGER.error("Failed to load script permissions", e);
+                            }
     }
     
     public void savePermissions() {
         try (FileWriter writer = new FileWriter(permissionsFile)) {
-            Map<String, Set<String>> data = new EnumMap<>(ScriptPermission.class);
+                Map<String, Set<String>> data = new java.util.HashMap<>();
             
             for (Map.Entry<String, Set<ScriptPermission>> entry : grantedPermissions.entrySet()) {
                 String scriptName = entry.getKey();
-                Set<String> permIds = EnumSet.noneOf(ScriptPermission.class);
+                    Set<String> permIds = new java.util.HashSet<>();
                 
                 for (ScriptPermission perm : entry.getValue()) {
                     permIds.add(perm.getId());
@@ -95,8 +96,8 @@ public class ScriptPermissionsManager {
             
             gson.toJson(data, writer);
         } catch (IOException e) {
-            Aoba.LOGGER.error("Failed to save script permissions", e);
-        }
+                AobaClient.LOGGER.error("Failed to save script permissions", e);
+            }
     }
     
     /**

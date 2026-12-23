@@ -226,6 +226,10 @@ public class ModuleManager implements KeyDownListener, KeyUpListener {
 	public void addModule(Module module) {
 		modules.add(module);
 	}
+	
+		public void removeModule(Module module) {
+			modules.remove(module);
+		}
 
 	public void disableAll() {
 		for (Module module : modules) {

@@ -33,6 +33,7 @@ public enum ScriptPermission {
     PACKET_RECEIVE("packet.receive", "Listen to incoming packets"),
     PACKET_MODIFY("packet.modify", "Modify/intercept packets"),
     PACKET_CANCEL("packet.cancel", "Cancel outgoing packets"),
+    PACKET_INTERCEPT("packet.intercept", "Intercept and cancel packets"),
     
     // Render access
     RENDER_2D("render.2d", "Draw 2D elements (ESP, HUD, etc.)"),
@@ -44,6 +45,8 @@ public enum ScriptPermission {
     CHAT_SEND("chat.send", "Send chat messages"),
     SETTINGS_MODIFY("settings.modify", "Modify module settings"),
     MODULE_CONTROL("module.control", "Enable/disable other modules"),
+    MODULE_REGISTER("module.register", "Register new modules"),
+    MODULE_MANAGE("module.manage", "Manage existing modules (enable/disable/toggle)"),
     
     // Advanced
     ROTATION_CONTROL("rotation.control", "Control player rotation silently"),

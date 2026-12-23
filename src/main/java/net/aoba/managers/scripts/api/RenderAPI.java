@@ -15,21 +15,16 @@ import org.luaj.vm2.lib.ZeroArgFunction;
 import org.luaj.vm2.lib.OneArgFunction;
 import org.luaj.vm2.lib.TwoArgFunction;
 import org.luaj.vm2.lib.ThreeArgFunction;
-import org.luaj.vm2.lib.FourArgFunction;
-import org.luaj.vm2.lib.FiveArgFunction;
-import org.luaj.vm2.lib.SixArgFunction;
+import org.luaj.vm2.lib.VarArgFunction;
 
 import net.aoba.Aoba;
+import net.aoba.AobaClient;
+import net.aoba.rendering.Renderer2D;
+import net.aoba.rendering.shaders.Shader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.Vec3;
-
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import net.aoba.gui.colors.Color;
+import net.aoba.managers.scripts.ScriptPermission;
+import net.aoba.managers.scripts.ScriptAPI;
 
 public class RenderAPI {
     
@@ -37,72 +32,109 @@ public class RenderAPI {
         LuaTable render = new LuaTable();
         aobaTable.set("render", render);
         
-        // 2D Rendering
-        render.set("drawRect", new FiveArgFunction() {
+        // 2D Rendering - uses Renderer2D
+        render.set("drawRect", new VarArgFunction() {
             @Override
-            public LuaValue call(LuaValue x, LuaValue y, LuaValue w, LuaValue h, LuaValue color) {
-                int c = color.toint();
-                float r = ((c >> 16) & 0xFF) / 255f;
-                float g = ((c >> 8) & 0xFF) / 255f;
-                float b = (c & 0xFF) / 255f;
-                float a = ((c >> 24) & 0xFF) / 255f;
+            public LuaValue invoke(LuaValue[] args) {
+                if (args.length < 5) return LuaValue.NIL;
+                int x = args[0].toint();
+                int y = args[1].toint();
+                int w = args[2].toint();
+                int h = args[3].toint();
+                int c = args[4].toint();
+                int cr = (c >> 16) & 0xFF;
+                int cg = (c >> 8) & 0xFF;
+                int cb = c & 0xFF;
+                int ca = (c >> 24) & 0xFF;
                 
-                Aoba.getInstance().addRenderTask(guiGraphics -> {
-                    guiGraphics.fill(x.toint(), y.toint(), x.toint() + w.toint(), y.toint() + h.toint(), c);
+                Aoba.getInstance().addRenderTask(renderer -> {
+                    renderer.drawBox(x, y, w, h, Shader.solid(new Color(cr, cg, cb, ca)));
                 });
                 return LuaValue.NIL;
             }
         });
         
-        render.set("drawRectRGB", new SixArgFunction() {
+        render.set("drawRectRGB", new VarArgFunction() {
             @Override
-            public LuaValue call(LuaValue x, LuaValue y, LuaValue w, LuaValue h, LuaValue rgb, LuaValue alpha) {
-                int c = rgb.toint();
-                float a = alpha.tofloat();
-                int finalColor = (c & 0xFFFFFF) | ((int)(a * 255) << 24);
+            public LuaValue invoke(LuaValue[] args) {
+                if (args.length < 6) return LuaValue.NIL;
+                int x = args[0].toint();
+                int y = args[1].toint();
+                int w = args[2].toint();
+                int h = args[3].toint();
+                int rgb = args[4].toint();
+                float a = args[5].tofloat();
+                int finalColor = (rgb & 0xFFFFFF) | ((int)(a * 255) << 24);
+                int cr = (finalColor >> 16) & 0xFF;
+                int cg = (finalColor >> 8) & 0xFF;
+                int cb = finalColor & 0xFF;
+                int ca = (finalColor >> 24) & 0xFF;
                 
-                Aoba.getInstance().addRenderTask(guiGraphics -> {
-                    guiGraphics.fill(x.toint(), y.toint(), x.toint() + w.toint(), y.toint() + h.toint(), finalColor);
+                Aoba.getInstance().addRenderTask(renderer -> {
+                    renderer.drawBox(x, y, w, h, Shader.solid(new Color(cr, cg, cb, ca)));
                 });
                 return LuaValue.NIL;
             }
         });
         
-        render.set("drawLine", new FiveArgFunction() {
+        render.set("drawLine", new VarArgFunction() {
             @Override
-            public LuaValue call(LuaValue x1, LuaValue y1, LuaValue x2, LuaValue y2, LuaValue color) {
-                int c = color.toint();
-                Aoba.getInstance().addRenderTask(guiGraphics -> {
-                    // Draw line using fill with 1px width
-                    if (x1.toint() == x2.toint()) {
-                        guiGraphics.fill(x1.toint(), Math.min(y1.toint(), y2.toint()), x1.toint() + 1, Math.max(y1.toint(), y2.toint()), c);
-                    } else {
-                        guiGraphics.fill(Math.min(x1.toint(), x2.toint()), y1.toint(), Math.max(x1.toint(), x2.toint()), y1.toint() + 1, c);
-                    }
+            public LuaValue invoke(LuaValue[] args) {
+                if (args.length < 5) return LuaValue.NIL;
+                int x1 = args[0].toint();
+                int y1 = args[1].toint();
+                int x2 = args[2].toint();
+                int y2 = args[3].toint();
+                int c = args[4].toint();
+                int cr = (c >> 16) & 0xFF;
+                int cg = (c >> 8) & 0xFF;
+                int cb = c & 0xFF;
+                int ca = (c >> 24) & 0xFF;
+                
+                Aoba.getInstance().addRenderTask(renderer -> {
+                    renderer.drawLine(x1, y1, x2, y2, Shader.solid(new Color(cr, cg, cb, ca)));
                 });
                 return LuaValue.NIL;
             }
         });
         
-        render.set("drawText", new FourArgFunction() {
+        render.set("drawText", new VarArgFunction() {
             @Override
-            public LuaValue call(LuaValue text, LuaValue x, LuaValue y, LuaValue color) {
-                String str = text.tojstring();
-                int c = color.toint();
-                Aoba.getInstance().addRenderTask(guiGraphics -> {
-                    guiGraphics.drawString(Minecraft.getInstance().font, str, x.toint(), y.toint(), c);
+            public LuaValue invoke(LuaValue[] args) {
+                if (args.length < 4) return LuaValue.NIL;
+                String str = args[0].tojstring();
+                int x = args[1].toint();
+                int y = args[2].toint();
+                int c = args[3].toint();
+                int cr = (c >> 16) & 0xFF;
+                int cg = (c >> 8) & 0xFF;
+                int cb = c & 0xFF;
+                int ca = (c >> 24) & 0xFF;
+                
+                Aoba.getInstance().addRenderTask(renderer -> {
+                    renderer.drawString(str, x, y, Shader.solid(new Color(cr, cg, cb, ca)), Minecraft.getInstance().font);
                 });
                 return LuaValue.NIL;
             }
         });
         
-        render.set("drawTextShadow", new FourArgFunction() {
+        render.set("drawTextShadow", new VarArgFunction() {
             @Override
-            public LuaValue call(LuaValue text, LuaValue x, LuaValue y, LuaValue color) {
-                String str = text.tojstring();
-                int c = color.toint();
-                Aoba.getInstance().addRenderTask(guiGraphics -> {
-                    guiGraphics.drawString(Minecraft.getInstance().font, str, x.toint(), y.toint(), c, true);
+            public LuaValue invoke(LuaValue[] args) {
+                if (args.length < 4) return LuaValue.NIL;
+                String str = args[0].tojstring();
+                int x = args[1].toint();
+                int y = args[2].toint();
+                int c = args[3].toint();
+                int cr = (c >> 16) & 0xFF;
+                int cg = (c >> 8) & 0xFF;
+                int cb = c & 0xFF;
+                int ca = (c >> 24) & 0xFF;
+                int scr = 0, scg = 0, scb = 0, sca = 255;
+                
+                Aoba.getInstance().addRenderTask(renderer -> {
+                    renderer.drawString(str, x + 1, y + 1, Shader.solid(new Color(scr, scg, scb, sca)), Minecraft.getInstance().font);
+                    renderer.drawString(str, x, y, Shader.solid(new Color(cr, cg, cb, ca)), Minecraft.getInstance().font);
                 });
                 return LuaValue.NIL;
             }
@@ -122,227 +154,31 @@ public class RenderAPI {
             }
         });
         
-        // 3D Rendering (world space) - requires RENDER_3D permission
-        render.set("drawBox3D", new SevenArgFunction() {
+        // Color utilities
+        render.set("color", new VarArgFunction() {
             @Override
-            public LuaValue call(LuaValue x, LuaValue y, LuaValue z, LuaValue w, LuaValue h, LuaValue d, LuaValue color) {
-                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.RENDER_3D)) {
-                    Aoba.LOGGER.warn("[Script:{}] Permission denied: RENDER_3D required for drawBox3D", scriptName);
-                    return LuaValue.NIL;
-                }
-                int c = color.toint();
-                float r = ((c >> 16) & 0xFF) / 255f;
-                float g = ((c >> 8) & 0xFF) / 255f;
-                float b = (c & 0xFF) / 255f;
-                float a = ((c >> 24) & 0xFF) / 255f;
-                
-                double px = x.tofloat();
-                double py = y.tofloat();
-                double pz = z.tofloat();
-                double pw = w.tofloat();
-                double ph = h.tofloat();
-                double pd = d.tofloat();
-                
-                Aoba.getInstance().addWorldRenderTask((poseStack, bufferSource, camera) -> {
-                    RenderSystem.enableBlend();
-                    RenderSystem.defaultBlendFunc();
-                    RenderSystem.disableCull();
-                    RenderSystem.depthMask(false);
-                    
-                    // Draw box lines
-                    drawBox(poseStack, bufferSource, px, py, pz, pw, ph, pd, r, g, b, a);
-                    
-                    RenderSystem.depthMask(true);
-                    RenderSystem.enableCull();
-                    RenderSystem.disableBlend();
-                });
-                return LuaValue.NIL;
-            }
-        });
-        
-        render.set("drawBox3DFilled", new SevenArgFunction() {
-            @Override
-            public LuaValue call(LuaValue x, LuaValue y, LuaValue z, LuaValue w, LuaValue h, LuaValue d, LuaValue color) {
-                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.RENDER_3D)) {
-                    Aoba.LOGGER.warn("[Script:{}] Permission denied: RENDER_3D required for drawBox3DFilled", scriptName);
-                    return LuaValue.NIL;
-                }
-                int c = color.toint();
-                float r = ((c >> 16) & 0xFF) / 255f;
-                float g = ((c >> 8) & 0xFF) / 255f;
-                float b = (c & 0xFF) / 255f;
-                float a = ((c >> 24) & 0xFF) / 255f;
-                
-                double px = x.tofloat();
-                double py = y.tofloat();
-                double pz = z.tofloat();
-                double pw = w.tofloat();
-                double ph = h.tofloat();
-                double pd = d.tofloat();
-                
-                Aoba.getInstance().addWorldRenderTask((poseStack, bufferSource, camera) -> {
-                    RenderSystem.enableBlend();
-                    RenderSystem.defaultBlendFunc();
-                    RenderSystem.disableCull();
-                    RenderSystem.depthMask(false);
-                    
-                    // Draw filled box
-                    drawFilledBox(poseStack, bufferSource, px, py, pz, pw, ph, pd, r, g, b, a);
-                    
-                    RenderSystem.depthMask(true);
-                    RenderSystem.enableCull();
-                    RenderSystem.disableBlend();
-                });
-                return LuaValue.NIL;
-            }
-        });
-        
-        render.set("drawLine3D", new SevenArgFunction() {
-            @Override
-            public LuaValue call(LuaValue x1, LuaValue y1, LuaValue z1, LuaValue x2, LuaValue y2, LuaValue z2, LuaValue color) {
-                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.RENDER_3D)) {
-                    Aoba.LOGGER.warn("[Script:{}] Permission denied: RENDER_3D required for drawLine3D", scriptName);
-                    return LuaValue.NIL;
-                }
-                int c = color.toint();
-                float r = ((c >> 16) & 0xFF) / 255f;
-                float g = ((c >> 8) & 0xFF) / 255f;
-                float b = (c & 0xFF) / 255f;
-                float a = ((c >> 24) & 0xFF) / 255f;
-                
-                Aoba.getInstance().addWorldRenderTask((poseStack, bufferSource, camera) -> {
-                    RenderSystem.enableBlend();
-                    RenderSystem.defaultBlendFunc();
-                    RenderSystem.disableCull();
-                    RenderSystem.lineWidth(2f);
-                    
-                    drawLine3D(poseStack, bufferSource, 
-                        x1.tofloat(), y1.tofloat(), z1.tofloat(),
-                        x2.tofloat(), y2.tofloat(), z2.tofloat(),
-                        r, g, b, a);
-                    
-                    RenderSystem.lineWidth(1f);
-                    RenderSystem.enableCull();
-                    RenderSystem.disableBlend();
-                });
-                return LuaValue.NIL;
-            }
-        });
-        
-        // World to screen
-        render.set("worldToScreen", new ThreeArgFunction() {
-            @Override
-            public LuaValue call(LuaValue x, LuaValue y, LuaValue z) {
-                Entity camera = Minecraft.getInstance().getCameraEntity();
-                if (camera == null) return LuaValue.NIL;
-                
-                Vec3 pos = new Vec3(x.tofloat(), y.tofloat(), z.tofloat());
-                Vec3 projected = net.aoba.utils.render.RenderUtils.worldToScreen(pos);
-                
-                if (projected != null) {
-                    LuaTable table = new LuaTable();
-                    table.set("x", LuaValue.valueOf((int) projected.x));
-                    table.set("y", LuaValue.valueOf((int) projected.y));
-                    table.set("z", LuaValue.valueOf(projected.z)); // depth
-                    return table;
-                }
-                return LuaValue.NIL;
-            }
-        });
-        
-        // Draw entity ESP box - requires RENDER_3D permission
-        render.set("drawEntityBox", new ThreeArgFunction() {
-            @Override
-            public LuaValue call(LuaValue entityId, LuaValue color, LuaValue filled) {
-                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.RENDER_3D)) {
-                    Aoba.LOGGER.warn("[Script:{}] Permission denied: RENDER_3D required for drawEntityBox", scriptName);
-                    return LuaValue.NIL;
-                }
-                int c = color.toint();
-                boolean fill = filled.toboolean();
-                
-                Aoba.getInstance().addWorldRenderTask((poseStack, bufferSource, camera) -> {
-                    Entity entity = Minecraft.getInstance().level.getEntity(entityId.toint());
-                    if (entity != null) {
-                        float r = ((c >> 16) & 0xFF) / 255f;
-                        float g = ((c >> 8) & 0xFF) / 255f;
-                        float b = (c & 0xFF) / 255f;
-                        float a = ((c >> 24) & 0xFF) / 255f;
-                        
-                        double w = entity.getBbWidth() / 2;
-                        double h = entity.getBbHeight();
-                        
-                        if (fill) {
-                            drawFilledBox(poseStack, bufferSource, 
-                                entity.getX(), entity.getY(), entity.getZ(),
-                                w, h, w, r, g, b, a * 0.3f);
-                        }
-                        drawBox(poseStack, bufferSource,
-                            entity.getX(), entity.getY(), entity.getZ(),
-                            w, h, w, r, g, b, a);
-                    }
-                });
-                return LuaValue.NIL;
-            }
-        });
-        
-        // Draw tracer line to entity - requires RENDER_3D permission
-        render.set("drawTracer", new ThreeArgFunction() {
-            @Override
-            public LuaValue call(LuaValue entityId, LuaValue color, LuaValue fromTop) {
-                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.RENDER_3D)) {
-                    Aoba.LOGGER.warn("[Script:{}] Permission denied: RENDER_3D required for drawTracer", scriptName);
-                    return LuaValue.NIL;
-                }
-                int c = color.toint();
-                boolean top = fromTop.toboolean();
-                
-                Aoba.getInstance().addWorldRenderTask((poseStack, bufferSource, camera) -> {
-                    Entity entity = Minecraft.getInstance().level.getEntity(entityId.toint());
-                    Player player = Minecraft.getInstance().player;
-                    if (entity != null && player != null) {
-                        float r = ((c >> 16) & 0xFF) / 255f;
-                        float g = ((c >> 8) & 0xFF) / 255f;
-                        float b = (c & 0xFF) / 255f;
-                        float a = ((c >> 24) & 0xFF) / 255f;
-                        
-                        double ex = entity.getX();
-                        double ey = top ? entity.getY() + entity.getBbHeight() : entity.getY();
-                        double ez = entity.getZ();
-                        
-                        drawLine3D(poseStack, bufferSource,
-                            player.getX(), player.getEyeY(), player.getZ(),
-                            ex, ey, ez,
-                            r, g, b, a);
-                    }
-                });
-                return LuaValue.NIL;
-            }
-        });
-        
-        // Color helpers
-        render.set("color", new FourArgFunction() {
-            @Override
-            public LuaValue call(LuaValue r, LuaValue g, LuaValue b, LuaValue a) {
-                int ir = (int)(r.tofloat() * 255);
-                int ig = (int)(g.tofloat() * 255);
-                int ib = (int)(b.tofloat() * 255);
-                int ia = (int)(a.tofloat() * 255);
+            public LuaValue invoke(LuaValue[] args) {
+                if (args.length < 4) return LuaValue.NIL;
+                int ir = args[0].toint() & 0xFF;
+                int ig = args[1].toint() & 0xFF;
+                int ib = args[2].toint() & 0xFF;
+                int ia = args[3].toint() & 0xFF;
                 return LuaValue.valueOf((ia << 24) | (ir << 16) | (ig << 8) | ib);
             }
         });
         
-        render.set("colorRGB", new ThreeArgFunction() {
+        render.set("colorRGB", new VarArgFunction() {
             @Override
-            public LuaValue call(LuaValue r, LuaValue g, LuaValue b) {
-                int ir = (int)(r.tofloat() * 255);
-                int ig = (int)(g.tofloat() * 255);
-                int ib = (int)(b.tofloat() * 255);
+            public LuaValue invoke(LuaValue[] args) {
+                if (args.length < 3) return LuaValue.NIL;
+                int ir = args[0].toint() & 0xFF;
+                int ig = args[1].toint() & 0xFF;
+                int ib = args[2].toint() & 0xFF;
                 return LuaValue.valueOf(0xFF000000 | (ir << 16) | (ig << 8) | ib);
             }
         });
         
-        render.set("colorHex", new OneArgFunction() {
+        render.set("hexToColor", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue hex) {
                 String h = hex.tojstring().replace("#", "");
@@ -363,26 +199,5 @@ public class RenderAPI {
                 return LuaValue.valueOf(rgb);
             }
         });
-    }
-    
-    // Helper methods for 3D rendering
-    private static void drawBox(PoseStack poseStack, MultiBufferSource bufferSource, 
-                                double x, double y, double z, double w, double h, double d,
-                                float r, float g, float b, float a) {
-        // Simplified - would need proper vertex buffer rendering
-        // This is a placeholder for the actual implementation
-    }
-    
-    private static void drawFilledBox(PoseStack poseStack, MultiBufferSource bufferSource,
-                                      double x, double y, double z, double w, double h, double d,
-                                      float r, float g, float b, float a) {
-        // Simplified - would need proper vertex buffer rendering
-    }
-    
-    private static void drawLine3D(PoseStack poseStack, MultiBufferSource bufferSource,
-                                   double x1, double y1, double z1,
-                                   double x2, double y2, double z2,
-                                   float r, float g, float b, float a) {
-        // Simplified - would need proper vertex buffer rendering
     }
 }

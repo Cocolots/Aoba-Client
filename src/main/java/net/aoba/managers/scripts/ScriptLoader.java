@@ -13,8 +13,9 @@ import org.luaj.vm2.LuaTable;
 import org.luaj.vm2.LuaValue;
 
 import net.aoba.Aoba;
+import net.aoba.AobaClient;
 import net.aoba.module.Category;
-import net.aoba.module.ModuleManager;
+import net.aoba.managers.ModuleManager;
 
 import java.io.File;
 import java.io.IOException;
@@ -41,9 +42,9 @@ public class ScriptLoader {
         String content = getExampleScript(name);
         try {
             Files.writeString(exampleFile.toPath(), content);
-            Aoba.LOGGER.info("Created example script: {}", name);
+                    AobaClient.LOGGER.info("Created example script: {}", name);
         } catch (IOException e) {
-            Aoba.LOGGER.error("Failed to create example script: {}", e.getMessage());
+                    AobaClient.LOGGER.error("Failed to create example script: {}", e.getMessage());
         }
     }
     
@@ -104,7 +105,7 @@ public class ScriptLoader {
                     }
                 }
         } catch (IOException e) {
-            Aoba.LOGGER.error("Failed to parse permissions from script: {}", e.getMessage());
+                    AobaClient.LOGGER.error("Failed to parse permissions from script: {}", e.getMessage());
         }
         
         return perms;

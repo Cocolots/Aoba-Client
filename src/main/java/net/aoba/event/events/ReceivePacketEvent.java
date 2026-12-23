@@ -10,10 +10,8 @@ package net.aoba.event.events;
 
 import java.util.ArrayList;
 
-import net.aoba.Aoba;
 import net.aoba.event.listeners.AbstractListener;
 import net.aoba.event.listeners.ReceivePacketListener;
-import net.aoba.managers.scripts.api.NetworkAPI;
 import net.minecraft.network.protocol.Packet;
 
 public class ReceivePacketEvent extends AbstractEvent {
@@ -30,9 +28,6 @@ public class ReceivePacketEvent extends AbstractEvent {
 
 	@Override
 	public void Fire(ArrayList<? extends AbstractListener> listeners) {
-		// Notify script engine
-		NetworkAPI.onPacketReceived(packet);
-		
 		for (AbstractListener listener : listeners) {
 			ReceivePacketListener readPacketListener = (ReceivePacketListener) listener;
 			readPacketListener.onReceivePacket(this);
