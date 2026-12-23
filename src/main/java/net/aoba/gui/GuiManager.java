@@ -64,6 +64,7 @@ import net.aoba.gui.navigation.windows.AntiCheatWindow;
 import net.aoba.gui.navigation.windows.AuthCrackerWindow;
 import net.aoba.gui.navigation.windows.FriendsWindow;
 import net.aoba.gui.navigation.windows.PathfindingWindow;
+import net.aoba.gui.navigation.windows.ScriptWindow;
 import net.aoba.gui.navigation.windows.SearchWindow;
 import net.aoba.gui.navigation.windows.UIOptionsWindow;
 import net.aoba.gui.types.GridDefinition;
@@ -316,6 +317,7 @@ public class GuiManager implements KeyDownListener, TickListener, Render2DListen
 		modulesPane.addWindow(new SettingsWindow());
 		modulesPane.addWindow(new AntiCheatWindow());
 		modulesPane.addWindow(new FriendsWindow());
+				modulesPane.addWindow(new ScriptWindow());
 
 		pages.add(modulesPane);
 		pages.add(toolsPane);
@@ -470,6 +472,9 @@ public class GuiManager implements KeyDownListener, TickListener, Render2DListen
 		Renderer2D renderer = event.getRenderer();
 		GuiGraphicsExtractor drawContext = renderer.getDrawContext();
 		float tickDelta = renderer.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+
+		// Execute 2D render tasks from Lua scripts
+		AobaClient.getInstance().executeRenderTasks2D(renderer, tickDelta);
 
 		Matrix3x2fStack matrixStack = drawContext.pose();
 		matrixStack.pushMatrix();

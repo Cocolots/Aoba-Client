@@ -30,6 +30,8 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+
+import net.aoba.rendering.MultiBufferSource;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
@@ -114,6 +116,19 @@ public class Renderer3D extends AbstractRenderer {
 	public DeltaTracker getDeltaTracker() {
 		return deltaTracker;
 	}
+
+		/**
+		 * Returns a MultiBufferSource for 3D rendering tasks.
+		 * Creates a simple implementation that provides VertexConsumers from the current buffer.
+		 */
+		public MultiBufferSource getBufferSource() {
+			return renderType -> {
+				if (currentBuilder == null) {
+					currentBuilder = new BufferBuilder(sharedByteBuffer, PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
+				}
+				return currentBuilder;
+			};
+		}
 
 	private void ensureBatch(Shader shader) {
 		if (!Objects.equals(currentShader, shader)) {

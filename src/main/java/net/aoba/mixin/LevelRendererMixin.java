@@ -31,6 +31,7 @@ import net.aoba.Aoba;
 import net.aoba.AobaClient;
 import net.aoba.event.events.Render3DEvent;
 import net.aoba.rendering.Renderer3D;
+import net.aoba.rendering.WorldRenderContext;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -65,6 +66,11 @@ public class LevelRendererMixin {
 		Renderer3D renderer = aoba.render3D;
 		renderer.beginFrame(matrixStack, cullFrustum, camera, cameraState, deltaTracker);
 		aoba.eventManager.Fire(new Render3DEvent(renderer));
+		
+		// Execute 3D render tasks from Lua scripts
+		WorldRenderContext worldContext = new WorldRenderContext(matrixStack, renderer.getBufferSource(), camera);
+		aoba.executeRenderTasks3D(worldContext);
+		
 		renderer.render();
 
 		if (aoba.render2D != null) {

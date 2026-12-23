@@ -49,6 +49,9 @@ dependencies {
     implementation("io.netty:netty-handler-proxy:${project.netty_version}") { transitive = false }
     implementation("io.netty:netty-codec-socks:${project.netty_version}") { transitive = false }
 
+    // Lua Scripting Engine (Luaj - Lua 5.4 for Java)
+    implementation "org.luaj:luaj-jse:3.0.1"
+
     // Test Dependencies
 	testImplementation platform('org.junit:junit-bom:5.14.3')
 	testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -79,11 +82,11 @@ processResources {
 }
 
 
-tasks.withType(JavaCompile).configureEach {
-    it.options.release = 25
-}
-
 java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+
     // Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
     // if it is present.
     // If you remove this line, sources will not be generated.
@@ -91,6 +94,10 @@ java {
 
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
 }
 
 jar {

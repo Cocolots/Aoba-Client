@@ -21,11 +21,24 @@ import net.aoba.utils.input.Keybind;
  * Represents a Macro that contains a list of events.
  */
 public class Macro {
+	/**
+	 * Playback mode for the macro.
+	 * TIME_BASED: Uses nanosecond timestamps (original behavior)
+	 * TICK_BASED: Executes one event per tick (or with tick delays)
+	 * MAX_SPEED: Executes all events as fast as possible (every tick)
+	 */
+	public enum PlaybackMode {
+		TIME_BASED,
+		TICK_BASED,
+		MAX_SPEED
+	}
+	
 	private String name;
 	private String filePath;
 	private LinkedList<MacroEvent> events;
 	private boolean looping = false;
 	private Keybind keybind = Keybind.from(InputConstants.UNKNOWN);
+	private PlaybackMode playbackMode = PlaybackMode.TIME_BASED;
 
 	public Macro() {
 	}
@@ -50,6 +63,7 @@ public class Macro {
 		this.events = new LinkedList<>(other.events);
 		this.looping = other.looping;
 		this.keybind = other.keybind;
+		this.playbackMode = other.playbackMode;
 		if (other.name != null)
 			setName(other.name);
 	}
@@ -123,4 +137,20 @@ public class Macro {
 		filePath = MC.gameDirectory + File.separator + "aoba" + File.separator + "macros" + File.separator + name
 				+ ".macro";
 	}
+	
+		/**
+		 * Getter for the playback mode.
+		 * @return The playback mode.
+		 */
+		public PlaybackMode getPlaybackMode() {
+			return playbackMode;
+		}
+	
+		/**
+		 * Setter for the playback mode.
+		 * @param mode The playback mode to set.
+		 */
+		public void setPlaybackMode(PlaybackMode mode) {
+			this.playbackMode = mode;
+		}
 }

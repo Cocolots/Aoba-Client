@@ -8,6 +8,7 @@
 
 package net.aoba.gui.navigation.windows;
 
+import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -16,6 +17,7 @@ import net.aoba.gui.GuiManager;
 import net.aoba.gui.UIElement;
 import net.aoba.gui.components.ButtonComponent;
 import net.aoba.gui.components.CheckboxComponent;
+import net.aoba.gui.components.ComboBoxComponent;
 import net.aoba.gui.components.EllipseComponent;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import net.aoba.gui.components.GridComponent;
@@ -55,6 +57,7 @@ public class MacroWindow extends Window {
 	private ButtonComponent saveButton;
 	private CheckboxComponent loopCheckbox;
 	private KeybindComponent keybindComponent;
+	private ComboBoxComponent playbackModeComboBox;
 	private Macro currentMacro;
 	
 	private Runnable startRecordingRunnable;
@@ -193,6 +196,18 @@ public class MacroWindow extends Window {
 		});
 		stackPanel.addChild(keybindComponent);
 		
+		// Playback Mode
+		playbackModeComboBox = new ComboBoxComponent();
+		playbackModeComboBox.setProperty(ComboBoxComponent.ItemsSourceProperty, List.of(Macro.PlaybackMode.values()));
+		playbackModeComboBox.setProperty(ComboBoxComponent.PlaceholderTextProperty, "Playback Mode");
+		playbackModeComboBox.setOnItemChanged((mode) -> {
+			if (currentMacro != null && mode instanceof Macro.PlaybackMode) {
+				currentMacro.setPlaybackMode((Macro.PlaybackMode) mode);
+			}
+		});
+		stackPanel.addChild(new StringComponent("Playback Mode:"));
+		stackPanel.addChild(playbackModeComboBox);
+		
 		// Filename + Save
 		stackPanel.addChild(new StringComponent("Filename:"));
 
@@ -248,6 +263,7 @@ public class MacroWindow extends Window {
 				this.filenameText.setProperty(TextBoxComponent.TextProperty, macro.getName());
 				this.keybindComponent.setProperty(KeybindComponent.SelectedKeyProperty, macro.getKeybind());
 				this.loopCheckbox.setProperty(CheckboxComponent.IsCheckedProperty, macro.isLooping());
+							this.playbackModeComboBox.setProperty(ComboBoxComponent.SelectedItemProperty, macro.getPlaybackMode());
 			});
 			grid.addChild(text);
 			

@@ -21,6 +21,7 @@
  */
 package net.aoba;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
@@ -38,6 +39,7 @@ import net.aoba.managers.altmanager.AltManager;
 import net.aoba.managers.macros.MacroManager;
 import net.aoba.managers.proxymanager.ProxyManager;
 import net.aoba.managers.rotation.RotationManager;
+import net.aoba.managers.scripts.ScriptManager;
 import net.aoba.mixin.interfaces.IMinecraft;
 import net.aoba.module.Module;
 import net.aoba.rendering.AbstractRenderer;
@@ -74,9 +76,18 @@ public class AobaClient {
 	public MacroManager macroManager;
 	public EntityManager entityManager;
 	public ShaderManager shaderManager;
+		public ScriptManager scriptManager;
 	public Renderer2D render2D;
 	public Renderer3D render3D;
 	public Compositor compositor;
+
+		// Script engine render tasks
+				private final List<java.util.function.Consumer<Renderer2D>> renderTasks2D = new ArrayList<>();
+		private final List<java.util.function.Consumer<net.aoba.rendering.WorldRenderContext>> renderTasks3D = new ArrayList<>();
+
+		// Auto walk
+		private boolean autoWalk = false;
+		private float forwardSpeed = 1.0f;
 
 	public static List<IAddon> addons = new ArrayList<>();
 	public static Logger LOGGER;
@@ -137,6 +148,10 @@ public class AobaClient {
 		LOGGER.info("[Aoba] Initializing Macro Manager");
 		macroManager = new MacroManager();
 
+				LOGGER.info("[Aoba] Initializing Script Engine");
+				scriptManager = new ScriptManager();
+				scriptManager.initialize();
+
 		LOGGER.info("[Aoba] Initializing Shader Effects");
 		shaderManager = new ShaderManager();
 		
@@ -187,6 +202,7 @@ public class AobaClient {
 			altManager.saveAlts();
 			friendsList.save();
 			macroManager.save();
+					if (scriptManager != null) scriptManager.shutdown();
 			moduleManager.modules.forEach(Module::onDisable);
 		} catch (Exception e) {
 			LOGGER.error("[Aoba] Error saving data", e);
@@ -201,4 +217,76 @@ public class AobaClient {
 			LOGGER.error("[Aoba] Error releasing renderer resources", e);
 		}
 	}
+
+			// Render task methods for script engine
+						public void addRenderTask(java.util.function.Consumer<Renderer2D> task) {
+				renderTasks2D.add(task);
+			}
+
+						public void removeRenderTask(java.util.function.Consumer<Renderer2D> task) {
+				renderTasks2D.remove(task);
+			}
+
+			public void addWorldRenderTask(java.util.function.Consumer<net.aoba.rendering.WorldRenderContext> task) {
+				renderTasks3D.add(task);
+			}
+
+			public void removeWorldRenderTask(java.util.function.Consumer<net.aoba.rendering.WorldRenderContext> task) {
+				renderTasks3D.remove(task);
+			}
+
+						public List<java.util.function.Consumer<Renderer2D>> getRenderTasks2D() {
+				return renderTasks2D;
+			}
+
+			public List<java.util.function.Consumer<net.aoba.rendering.WorldRenderContext>> getRenderTasks3D() {
+				return renderTasks3D;
+			}
+
+			// Auto walk getters/setters
+			public boolean isAutoWalk() {
+				return autoWalk;
+			}
+
+			public void setAutoWalk(boolean autoWalk) {
+				this.autoWalk = autoWalk;
+			}
+
+			public float getForwardSpeed() {
+				return forwardSpeed;
+			}
+
+			public void setForwardSpeed(float forwardSpeed) {
+				this.forwardSpeed = forwardSpeed;
+			}
+
+			// Static helper methods
+			public static AobaClient getInstance() {
+				return Aoba.getInstance();
+			}
+
+			public File getConfigDir() {
+				return FabricLoader.getInstance().getConfigDir().toFile();
+			}
+
+			// Execute render tasks
+			public void executeRenderTasks2D(Renderer2D renderer, float tickDelta) {
+				for (var task : renderTasks2D) {
+					try {
+						task.accept(renderer);
+					} catch (Exception e) {
+						LOGGER.error("Error executing 2D render task", e);
+					}
+				}
+			}
+
+			public void executeRenderTasks3D(net.aoba.rendering.WorldRenderContext context) {
+				for (var task : renderTasks3D) {
+					try {
+						task.accept(context);
+					} catch (Exception e) {
+						LOGGER.error("Error executing 3D render task", e);
+					}
+				}
+			}
 }

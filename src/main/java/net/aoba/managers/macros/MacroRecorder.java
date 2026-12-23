@@ -40,6 +40,11 @@ public class MacroRecorder
 	private long startTime = 0;
 	private long lastMoveTime = 0;
 	private boolean recording = false;
+	
+	// Track last mouse position for delta calculation
+	private double lastMouseX = 0;
+	private double lastMouseY = 0;
+	private boolean firstMove = true;
 
 	private final HashSet<Integer> heldKeys = new HashSet<>();
 	private final HashSet<Integer> heldMouseButtons = new HashSet<>();
@@ -52,6 +57,13 @@ public class MacroRecorder
 			currentMacro = new LinkedList<MacroEvent>();
 			recording = true;
 			startTime = System.nanoTime();
+			lastMoveTime = 0;
+			firstMove = true;
+			
+			// Initialize last mouse position to current cursor position
+			net.minecraft.client.Minecraft MC = net.minecraft.client.Minecraft.getInstance();
+			lastMouseX = MC.mouseHandler.xpos();
+			lastMouseY = MC.mouseHandler.ypos();
 
 			Aoba.getInstance().eventManager.AddListener(MouseClickListener.class, this);
 			Aoba.getInstance().eventManager.AddListener(MouseMoveListener.class, this);
@@ -95,6 +107,10 @@ public class MacroRecorder
 		heldMouseButtons.clear();
 		recording = false;
 		startTime = 0;
+		lastMoveTime = 0;
+		lastMouseX = 0;
+		lastMouseY = 0;
+		firstMove = true;
 		currentMacro.clear();
 		currentMacro = null;
 	}
@@ -155,7 +171,28 @@ public class MacroRecorder
 
 			lastMoveTime = now;
 			long timeStamp = now - startTime;
-			currentMacro.add(new MouseMoveMacroEvent(timeStamp, mouseMoveEvent.getX(), mouseMoveEvent.getY()));
+			
+			// Calculate delta from last recorded position
+			double currentX = mouseMoveEvent.getX();
+			double currentY = mouseMoveEvent.getY();
+			
+			double deltaX, deltaY;
+			if (firstMove) {
+				// First move: use absolute position as delta from cursor
+				net.minecraft.client.Minecraft MC = net.minecraft.client.Minecraft.getInstance();
+				deltaX = currentX - MC.mouseHandler.xpos();
+				deltaY = currentY - MC.mouseHandler.ypos();
+				firstMove = false;
+			} else {
+				// Subsequent moves: delta from last recorded position
+				deltaX = currentX - lastMouseX;
+				deltaY = currentY - lastMouseY;
+			}
+			
+			lastMouseX = currentX;
+			lastMouseY = currentY;
+			
+			currentMacro.add(new MouseMoveMacroEvent(timeStamp, deltaX, deltaY));
 		}
 	}
 
