@@ -8,6 +8,7 @@
 
 package net.aoba.gui.navigation.windows;
 
+import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import com.mojang.blaze3d.platform.InputConstants;
