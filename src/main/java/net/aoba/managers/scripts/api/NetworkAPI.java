@@ -30,10 +30,14 @@ public class NetworkAPI {
         LuaTable network = new LuaTable();
         aobaTable.set("network", network);
         
-        // sendPacket
+        // sendPacket (requires PACKET_SEND permission)
         network.set("sendPacket", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue packetTable) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.PACKET_SEND)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: PACKET_SEND required for sendPacket", scriptName);
+                    return LuaValue.valueOf(false);
+                }
                 if (!packetTable.istable()) return LuaValue.valueOf(false);
                 
                 String packetType = packetTable.get("type").tojstring();
@@ -47,10 +51,14 @@ public class NetworkAPI {
             }
         });
         
-        // sendPacketByName (simpler)
+        // sendPacketByName (simpler) - requires PACKET_SEND permission
         network.set("sendPacketByName", new TwoArgFunction() {
             @Override
             public LuaValue call(LuaValue packetName, LuaValue args) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.PACKET_SEND)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: PACKET_SEND required for sendPacketByName", scriptName);
+                    return LuaValue.valueOf(false);
+                }
                 Packet<?> packet = createPacket(packetName.tojstring(), args.istable() ? args.checktable() : new LuaTable());
                 if (packet != null && Minecraft.getInstance().getConnection() != null) {
                     Minecraft.getInstance().getConnection().send(packet);
@@ -60,10 +68,14 @@ public class NetworkAPI {
             }
         });
         
-        // onPacketReceive
+        // onPacketReceive (requires PACKET_RECEIVE permission)
         network.set("onPacketReceive", new TwoArgFunction() {
             @Override
             public LuaValue call(LuaValue packetName, LuaValue callback) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.PACKET_RECEIVE)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: PACKET_RECEIVE required for onPacketReceive", scriptName);
+                    return LuaValue.valueOf(false);
+                }
                 if (!callback.isfunction()) return LuaValue.valueOf(false);
                 
                 String name = packetName.tojstring();
@@ -79,10 +91,14 @@ public class NetworkAPI {
             }
         });
         
-        // onPacketSend (for outgoing packets)
+        // onPacketSend (for outgoing packets) - requires PACKET_RECEIVE permission
         network.set("onPacketSend", new TwoArgFunction() {
             @Override
             public LuaValue call(LuaValue packetName, LuaValue callback) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.PACKET_RECEIVE)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: PACKET_RECEIVE required for onPacketSend", scriptName);
+                    return LuaValue.valueOf(false);
+                }
                 if (!callback.isfunction()) return LuaValue.valueOf(false);
                 
                 String name = packetName.tojstring() + "_sent";
@@ -98,10 +114,14 @@ public class NetworkAPI {
             }
         });
         
-        // cancelPacket (for outgoing)
+        // cancelPacket (for outgoing) - requires PACKET_INTERCEPT permission
         network.set("cancelPacket", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue packetName) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.PACKET_INTERCEPT)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: PACKET_INTERCEPT required for cancelPacket", scriptName);
+                    return LuaValue.NIL;
+                }
                 // This would need a packet interceptor
                 // For now, just log
                 Aoba.LOGGER.info("Packet cancel requested: {}", packetName.tojstring());

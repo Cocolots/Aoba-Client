@@ -31,10 +31,14 @@ public class ModuleAPI {
         LuaTable module = new LuaTable();
         aobaTable.set("module", module);
         
-        // create - creates a new Lua module
+        // create - creates a new Lua module (requires MODULE_REGISTER permission)
         module.set("create", new ThreeArgFunction() {
             @Override
             public LuaValue call(LuaValue name, LuaValue description, LuaValue category) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.MODULE_REGISTER)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: MODULE_REGISTER required for module.create", scriptName);
+                    return LuaValue.NIL;
+                }
                 String catName = category.tojstring().toUpperCase();
                 Category cat = Category.of(catName);
                 if (cat == null) cat = Category.OTHER;
@@ -49,10 +53,14 @@ public class ModuleAPI {
             }
         });
         
-        // register - registers a module table as a real module
+        // register - registers a module table as a real module (requires MODULE_REGISTER permission)
         module.set("register", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue moduleTable) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.MODULE_REGISTER)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: MODULE_REGISTER required for module.register", scriptName);
+                    return LuaValue.valueOf(false);
+                }
                 if (!moduleTable.istable()) return LuaValue.valueOf(false);
                 
                 LuaTable table = moduleTable.checktable();
@@ -101,10 +109,14 @@ public class ModuleAPI {
             }
         });
         
-        // setState
+        // setState (requires MODULE_MANAGE permission)
         module.set("setState", new TwoArgFunction() {
             @Override
             public LuaValue call(LuaValue name, LuaValue state) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.MODULE_MANAGE)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: MODULE_MANAGE required for module.setState", scriptName);
+                    return LuaValue.valueOf(false);
+                }
                 Module m = ModuleManager.getInstance().getModuleByName(name.tojstring());
                 if (m != null) {
                     m.setState(state.toboolean());
@@ -114,10 +126,14 @@ public class ModuleAPI {
             }
         });
         
-        // toggle
+        // toggle (requires MODULE_MANAGE permission)
         module.set("toggle", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue name) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.MODULE_MANAGE)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: MODULE_MANAGE required for module.toggle", scriptName);
+                    return LuaValue.valueOf(false);
+                }
                 Module m = ModuleManager.getInstance().getModuleByName(name.tojstring());
                 if (m != null) {
                     m.toggle();

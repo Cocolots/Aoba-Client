@@ -151,19 +151,27 @@ public class SettingsAPI {
             }
         });
         
-        // saveConfig
+        // saveConfig (requires SETTINGS_CONFIG permission)
         settings.set("saveConfig", new ZeroArgFunction() {
             @Override
             public LuaValue call() {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.SETTINGS_CONFIG)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: SETTINGS_CONFIG required for settings.saveConfig", scriptName);
+                    return LuaValue.NIL;
+                }
                 Aoba.getInstance().configManager.saveConfig();
                 return LuaValue.NIL;
             }
         });
         
-        // loadConfig
+        // loadConfig (requires SETTINGS_CONFIG permission)
         settings.set("loadConfig", new ZeroArgFunction() {
             @Override
             public LuaValue call() {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.SETTINGS_CONFIG)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: SETTINGS_CONFIG required for settings.loadConfig", scriptName);
+                    return LuaValue.NIL;
+                }
                 Aoba.getInstance().configManager.loadConfig();
                 return LuaValue.NIL;
             }

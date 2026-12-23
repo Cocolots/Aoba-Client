@@ -19,11 +19,14 @@ import net.aoba.module.Module;
 import net.aoba.module.ModuleManager;
 import net.aoba.settings.Setting;
 import net.aoba.settings.types.*;
+import net.aoba.managers.scripts.ScriptPermission;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class LuaModule extends Module {
     private final String scriptName;
@@ -282,4 +285,26 @@ public class LuaModule extends Module {
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
     }
+    
+        public Set<ScriptPermission> getRequiredPermissions() {
+            LuaValue permissionsValue = moduleTable.get("permissions");
+            if (!permissionsValue.istable()) {
+                return EnumSet.noneOf(ScriptPermission.class);
+            }
+        
+            LuaTable permissionsTable = permissionsValue.checktable();
+            Set<ScriptPermission> permissions = EnumSet.noneOf(ScriptPermission.class);
+        
+            for (LuaValue value : permissionsTable.values()) {
+                String permName = value.tojstring();
+                try {
+                    ScriptPermission perm = ScriptPermission.valueOf(permName.toUpperCase());
+                    permissions.add(perm);
+                } catch (IllegalArgumentException e) {
+                    // Invalid permission name, skip
+                }
+            }
+        
+            return permissions;
+        }
 }

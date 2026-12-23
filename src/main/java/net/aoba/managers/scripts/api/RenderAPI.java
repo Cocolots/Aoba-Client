@@ -122,10 +122,14 @@ public class RenderAPI {
             }
         });
         
-        // 3D Rendering (world space)
+        // 3D Rendering (world space) - requires RENDER_3D permission
         render.set("drawBox3D", new SevenArgFunction() {
             @Override
             public LuaValue call(LuaValue x, LuaValue y, LuaValue z, LuaValue w, LuaValue h, LuaValue d, LuaValue color) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.RENDER_3D)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: RENDER_3D required for drawBox3D", scriptName);
+                    return LuaValue.NIL;
+                }
                 int c = color.toint();
                 float r = ((c >> 16) & 0xFF) / 255f;
                 float g = ((c >> 8) & 0xFF) / 255f;
@@ -159,6 +163,10 @@ public class RenderAPI {
         render.set("drawBox3DFilled", new SevenArgFunction() {
             @Override
             public LuaValue call(LuaValue x, LuaValue y, LuaValue z, LuaValue w, LuaValue h, LuaValue d, LuaValue color) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.RENDER_3D)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: RENDER_3D required for drawBox3DFilled", scriptName);
+                    return LuaValue.NIL;
+                }
                 int c = color.toint();
                 float r = ((c >> 16) & 0xFF) / 255f;
                 float g = ((c >> 8) & 0xFF) / 255f;
@@ -192,6 +200,10 @@ public class RenderAPI {
         render.set("drawLine3D", new SevenArgFunction() {
             @Override
             public LuaValue call(LuaValue x1, LuaValue y1, LuaValue z1, LuaValue x2, LuaValue y2, LuaValue z2, LuaValue color) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.RENDER_3D)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: RENDER_3D required for drawLine3D", scriptName);
+                    return LuaValue.NIL;
+                }
                 int c = color.toint();
                 float r = ((c >> 16) & 0xFF) / 255f;
                 float g = ((c >> 8) & 0xFF) / 255f;
@@ -238,10 +250,14 @@ public class RenderAPI {
             }
         });
         
-        // Draw entity ESP box
+        // Draw entity ESP box - requires RENDER_3D permission
         render.set("drawEntityBox", new ThreeArgFunction() {
             @Override
             public LuaValue call(LuaValue entityId, LuaValue color, LuaValue filled) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.RENDER_3D)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: RENDER_3D required for drawEntityBox", scriptName);
+                    return LuaValue.NIL;
+                }
                 int c = color.toint();
                 boolean fill = filled.toboolean();
                 
@@ -270,10 +286,14 @@ public class RenderAPI {
             }
         });
         
-        // Draw tracer line to entity
+        // Draw tracer line to entity - requires RENDER_3D permission
         render.set("drawTracer", new ThreeArgFunction() {
             @Override
             public LuaValue call(LuaValue entityId, LuaValue color, LuaValue fromTop) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.RENDER_3D)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: RENDER_3D required for drawTracer", scriptName);
+                    return LuaValue.NIL;
+                }
                 int c = color.toint();
                 boolean top = fromTop.toboolean();
                 

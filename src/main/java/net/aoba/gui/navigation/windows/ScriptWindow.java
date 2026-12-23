@@ -13,7 +13,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -33,10 +35,17 @@ import net.aoba.gui.font.FontManager;
 import net.aoba.gui.navigation.Window;
 import net.aoba.gui.types.HorizontalAlignment;
 import net.aoba.gui.types.SizeToContent;
+import net.aoba.gui.types.TextWrapping;
+import net.aoba.gui.types.VerticalAlignment;
 import net.aoba.gui.types.TextAlign;
 import net.aoba.gui.colors.Color;
 import net.aoba.managers.scripts.ScriptManager;
 import net.aoba.managers.scripts.LuaModule;
+import net.aoba.managers.scripts.ScriptPermission;
+import net.aoba.managers.scripts.ScriptPermissionsManager;
+
+import java.util.EnumSet;
+import java.util.Set;
 
 public class ScriptWindow extends Window {
     private final ScriptManager scriptManager;
@@ -267,7 +276,7 @@ public class ScriptWindow extends Window {
             scriptDetailsPanel.addChild(descHeader);
             
             StringComponent descText = new StringComponent(description);
-            descText.setProperty(UIElement.TextWrappingProperty, TextWrapping.Wrap);
+            descText.setProperty(StringComponent.TextWrappingProperty, TextWrapping.Wrap);
             scriptDetailsPanel.addChild(descText);
         }
 
@@ -293,6 +302,61 @@ public class ScriptWindow extends Window {
             scriptDetailsPanel.addChild(versionRow);
         }
 
+        // Permissions
+        scriptDetailsPanel.addChild(new SeparatorComponent());
+        StringComponent permHeader = new StringComponent("Permissions:");
+        permHeader.setProperty(UIElement.FontWeightProperty, FontManager.WEIGHT_BOLD);
+        scriptDetailsPanel.addChild(permHeader);
+        
+        ScriptPermissionsManager permManager = ScriptPermissionsManager.getInstance();
+        String scriptName = entry.getScriptName();
+        Set<ScriptPermission> granted = permManager.getGrantedPermissions(scriptName);
+        Set<ScriptPermission> requested = entry.getRequiredPermissions();
+        
+        for (ScriptPermission perm : ScriptPermission.values()) {
+            if (perm == ScriptPermission.NONE) continue;
+            
+            boolean isGranted = granted.contains(perm);
+            boolean isRequested = requested.contains(perm);
+            
+            if (!isGranted && !isRequested) continue;
+            
+            StackPanelComponent permRow = new StackPanelComponent(StackType.Horizontal);
+            permRow.setSpacing(8f);
+            
+            CheckboxComponent permCheckbox = new CheckboxComponent();
+            permCheckbox.setProperty(UIElement.IsCheckedProperty, isGranted);
+            permCheckbox.setEnabled(isRequested); // Only allow toggling if script requests it
+            permCheckbox.addClickListener(e -> {
+                boolean newState = permCheckbox.getProperty(UIElement.IsCheckedProperty);
+                if (newState) {
+                    permManager.grantPermission(scriptName, perm);
+                } else {
+                    permManager.revokePermission(scriptName, perm);
+                }
+                updateDetailsPanel(entry);
+            });
+            permRow.addChild(permCheckbox);
+            
+            StringComponent permName = new StringComponent(perm.getDisplayName());
+            permName.setProperty(UIElement.ForegroundProperty, isRequested ? GuiManager.foregroundColor : GuiManager.foregroundMutedColor);
+            if (!isRequested) {
+                permName.setProperty(UIElement.ForegroundProperty, new Color(100, 100, 100));
+            }
+            permRow.addChild(permName);
+            
+            if (perm.isDangerous()) {
+                StringComponent dangerBadge = new StringComponent("⚠");
+                dangerBadge.setProperty(UIElement.ForegroundProperty, new Color(220, 180, 40));
+                dangerBadge.setProperty(UIElement.FontSizeProperty, 10f);
+                dangerBadge.setProperty(UIElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+                dangerBadge.setProperty(UIElement.ToolTipProperty, "Dangerous permission - requires explicit approval");
+                permRow.addChild(dangerBadge);
+            }
+            
+            scriptDetailsPanel.addChild(permRow);
+        }
+
         // Error
         String errorMessage = entry.getErrorMessage();
         if (errorMessage != null && !errorMessage.isEmpty()) {
@@ -304,7 +368,7 @@ public class ScriptWindow extends Window {
             
             StringComponent errorText = new StringComponent(errorMessage);
             errorText.setProperty(UIElement.ForegroundProperty, new Color(220, 40, 40));
-            errorText.setProperty(UIElement.TextWrappingProperty, TextWrapping.Wrap);
+            errorText.setProperty(StringComponent.TextWrappingProperty, TextWrapping.Wrap);
             scriptDetailsPanel.addChild(errorText);
         }
 

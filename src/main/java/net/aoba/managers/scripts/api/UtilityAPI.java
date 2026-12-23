@@ -33,10 +33,14 @@ public class UtilityAPI {
         LuaTable util = new LuaTable();
         aobaTable.set("util", util);
         
-        // File I/O
+        // File I/O (requires FILE_READ/FILE_WRITE permissions)
         util.set("readFile", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue path) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.FILE_READ)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: FILE_READ required for readFile", scriptName);
+                    return LuaValue.NIL;
+                }
                 try {
                     Path p = Paths.get(path.tojstring());
                     if (!p.isAbsolute()) {
@@ -54,6 +58,10 @@ public class UtilityAPI {
         util.set("writeFile", new TwoArgFunction() {
             @Override
             public LuaValue call(LuaValue path, LuaValue content) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.FILE_WRITE)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: FILE_WRITE required for writeFile", scriptName);
+                    return LuaValue.valueOf(false);
+                }
                 try {
                     Path p = Paths.get(path.tojstring());
                     if (!p.isAbsolute()) {
@@ -72,6 +80,10 @@ public class UtilityAPI {
         util.set("fileExists", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue path) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.FILE_READ)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: FILE_READ required for fileExists", scriptName);
+                    return LuaValue.valueOf(false);
+                }
                 Path p = Paths.get(path.tojstring());
                 if (!p.isAbsolute()) {
                     p = Paths.get(Aoba.getInstance().getConfigDir().getAbsolutePath(), "scripts", path.tojstring());
@@ -83,6 +95,10 @@ public class UtilityAPI {
         util.set("deleteFile", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue path) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.FILE_WRITE)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: FILE_WRITE required for deleteFile", scriptName);
+                    return LuaValue.valueOf(false);
+                }
                 try {
                     Path p = Paths.get(path.tojstring());
                     if (!p.isAbsolute()) {
@@ -98,6 +114,10 @@ public class UtilityAPI {
         util.set("listFiles", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue dir) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.FILE_READ)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: FILE_READ required for listFiles", scriptName);
+                    return new LuaTable();
+                }
                 try {
                     Path p = Paths.get(dir.tojstring());
                     if (!p.isAbsolute()) {
@@ -115,10 +135,14 @@ public class UtilityAPI {
             }
         });
         
-        // HTTP
+        // HTTP (requires NETWORK_HTTP permission)
         util.set("httpGet", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue url) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.NETWORK_HTTP)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: NETWORK_HTTP required for httpGet", scriptName);
+                    return LuaValue.NIL;
+                }
                 try {
                     HttpURLConnection conn = (HttpURLConnection) new URL(url.tojstring()).openConnection();
                     conn.setRequestMethod("GET");
@@ -146,6 +170,10 @@ public class UtilityAPI {
         util.set("httpPost", new TwoArgFunction() {
             @Override
             public LuaValue call(LuaValue url, LuaValue data) {
+                if (!ScriptAPI.checkPermission(aobaTable, ScriptPermission.NETWORK_HTTP)) {
+                    Aoba.LOGGER.warn("[Script:{}] Permission denied: NETWORK_HTTP required for httpPost", scriptName);
+                    return LuaValue.NIL;
+                }
                 try {
                     HttpURLConnection conn = (HttpURLConnection) new URL(url.tojstring()).openConnection();
                     conn.setRequestMethod("POST");

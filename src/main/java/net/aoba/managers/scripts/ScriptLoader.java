@@ -20,6 +20,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.EnumSet;
+import java.util.Set;
 
 public class ScriptLoader {
     
@@ -52,6 +54,62 @@ public class ScriptLoader {
         createExampleScript("AutoCrystalHelper");
     }
     
+    /**
+     * Parse permission requirements from script header comments.
+     * Format: -- @require permission1,permission2,permission3
+         * Also supports module.permissions = {"PERM1", "PERM2"} table format.
+     */
+    public static Set<ScriptPermission> parsePermissions(File file) {
+        EnumSet<ScriptPermission> perms = EnumSet.noneOf(ScriptPermission.class);
+        
+        try {
+            String content = Files.readString(file.toPath());
+            
+                // Parse from @require/@permissions comments
+            String[] lines = content.split("\n");
+            
+            for (String line : lines) {
+                line = line.trim();
+                if (line.startsWith("-- @require") || line.startsWith("-- @permissions")) {
+                    String permStr = line.substring(line.indexOf(' ') + 1).trim();
+                    String[] permIds = permStr.split(",");
+                    
+                    for (String permId : permIds) {
+                        permId = permId.trim();
+                        ScriptPermission perm = ScriptPermission.fromId(permId);
+                        if (perm != null) {
+                            perms.add(perm);
+                        }
+                    }
+                    break; // Only parse first @require/@permissions line
+                }
+            }
+            
+                // Parse from module.permissions table
+                // Pattern: module.permissions = { "PERM1", "PERM2" }
+                java.util.regex.Pattern permPattern = java.util.regex.Pattern.compile("module\\.permissions\\s*=\\s*\\{([^}]+)\\}");
+                java.util.regex.Matcher matcher = permPattern.matcher(content);
+                if (matcher.find()) {
+                    String permsStr = matcher.group(1);
+                    String[] permIds = permsStr.split(",");
+                
+                    for (String permId : permIds) {
+                        permId = permId.trim().replaceAll("^['\"]|['\"]$", ""); // Remove quotes
+                        if (!permId.isEmpty()) {
+                            ScriptPermission perm = ScriptPermission.fromId(permId);
+                            if (perm != null) {
+                                perms.add(perm);
+                            }
+                        }
+                    }
+                }
+        } catch (IOException e) {
+            Aoba.LOGGER.error("Failed to parse permissions from script: {}", e.getMessage());
+        }
+        
+        return perms;
+    }
+    
     private static String getExampleScript(String name) {
         return switch (name) {
             case "AutoEat" -> AUTO_EAT_SCRIPT;
@@ -65,8 +123,14 @@ public class ScriptLoader {
     private static final String AUTO_EAT_SCRIPT = """
         -- AutoEat.lua
         -- Automatically eats food when hunger is low
+        -- @require
         
         local module = aoba.module.create("AutoEat", "Automatically eats food when hunger is low", aoba.module.Category.PLAYER)
+        
+        module.permissions = {
+            "INVENTORY_MANAGE",
+            "ENTITY_INTERACT"
+        }
         
         module.settings = {
             hungerThreshold = {
@@ -110,8 +174,13 @@ public class ScriptLoader {
     private static final String AUTO_WALK_SCRIPT = """
         -- AutoWalk.lua
         -- Automatically walks forward
+        -- @require
         
         local module = aoba.module.create("AutoWalk", "Automatically walks forward", aoba.module.Category.MOVEMENT)
+        
+        module.permissions = {
+            "BLOCK_INTERACT"
+        }
         
         module.settings = {
             speed = {
@@ -144,8 +213,13 @@ public class ScriptLoader {
     private static final String HITBOX_EXPANDER_SCRIPT = """
         -- HitboxExpander.lua
         -- Expands entity hitboxes for easier hitting
+        -- @require
         
         local module = aoba.module.create("HitboxExpander", "Expands entity hitboxes", aoba.module.Category.COMBAT)
+        
+        module.permissions = {
+            "ENTITY_INTERACT"
+        }
         
         module.settings = {
             expandAmount = {
@@ -208,8 +282,15 @@ public class ScriptLoader {
     private static final String AUTO_CRYSTAL_HELPER_SCRIPT = """
         -- AutoCrystalHelper.lua
         -- Helper for AutoCrystal: predicts best place/break positions
+        -- @require
         
         local module = aoba.module.create("AutoCrystalHelper", "Crystal Aura helper", aoba.module.Category.COMBAT)
+        
+        module.permissions = {
+            "BLOCK_INTERACT",
+            "ENTITY_INTERACT",
+            "MODULE_CONTROL"
+        }
         
         module.settings = {
             predictTicks = {

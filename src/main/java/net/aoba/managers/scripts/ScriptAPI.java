@@ -23,6 +23,9 @@ public class ScriptAPI {
             globals.set("aoba", aoba);
         }
         
+        // Store script name for permission checks
+        aoba.set("__scriptName", LuaValue.valueOf(scriptName));
+        
         // Register all API modules
         PlayerAPI.register(globals, aoba, scriptName);
         WorldAPI.register(globals, aoba, scriptName);
@@ -32,6 +35,32 @@ public class ScriptAPI {
         EventAPI.register(globals, aoba, scriptName);
         ModuleAPI.register(globals, aoba, scriptName);
         UtilityAPI.register(globals, aoba, scriptName);
+        
+        // Add permission check helper
+        aoba.set("hasPermission", new org.luaj.vm2.lib.OneArgFunction() {
+            @Override
+            public LuaValue call(LuaValue permName) {
+                ScriptPermission perm = ScriptPermission.fromId(permName.tojstring());
+                if (perm != null) {
+                    boolean has = ScriptPermissionsManager.getInstance().hasPermission(scriptName, perm);
+                    return LuaValue.valueOf(has);
+                }
+                return LuaValue.valueOf(false);
+            }
+        });
+        
+        // Add request permission helper
+        aoba.set("requestPermission", new org.luaj.vm2.lib.OneArgFunction() {
+            @Override
+            public LuaValue call(LuaValue permName) {
+                ScriptPermission perm = ScriptPermission.fromId(permName.tojstring());
+                if (perm != null) {
+                    ScriptPermissionsManager.getInstance().requestPermission(scriptName, perm);
+                    return LuaValue.valueOf(true);
+                }
+                return LuaValue.valueOf(false);
+            }
+        });
     }
     
     // Helper to create a Lua table with functions
@@ -44,5 +73,31 @@ public class ScriptAPI {
     // Helper to add a Java function to a table
     public static void addFunction(LuaTable table, String name, org.luaj.vm2.LuaFunction func) {
         table.set(name, func);
+    }
+    
+    /**
+     * Get the script name from the aoba table.
+     */
+    public static String getScriptName(LuaTable aoba) {
+        LuaValue val = aoba.get("__scriptName");
+        return val.isnil() ? "unknown" : val.tojstring();
+    }
+    
+    /**
+     * Check permission for the current script context.
+     */
+    public static boolean checkPermission(LuaTable aoba, ScriptPermission permission) {
+        String scriptName = getScriptName(aoba);
+        return ScriptPermissionsManager.getInstance().hasPermission(scriptName, permission);
+    }
+    
+    /**
+     * Require permission - throws error if not granted.
+     */
+    public static void requirePermission(LuaTable aoba, ScriptPermission permission) {
+        if (!checkPermission(aoba, permission)) {
+            throw new SecurityException("Permission denied: " + permission.getId() + 
+                ". Request it in your script metadata or ask the user to grant it.");
+        }
     }
 }
