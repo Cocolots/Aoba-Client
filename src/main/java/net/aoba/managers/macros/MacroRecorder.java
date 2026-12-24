@@ -39,6 +39,7 @@ public class MacroRecorder
 	private LinkedList<MacroEvent> currentMacro = new LinkedList<MacroEvent>();
 	private long startTime = 0;
 	private long lastMoveTime = 0;
+	private long pendingTime;
 	private double pendingX, pendingY;
 	private boolean recording = false;
 
@@ -152,9 +153,10 @@ public class MacroRecorder
 	@Override
 	public void onMouseMove(MouseMoveEvent event) {
 		if (!Aoba.getInstance().guiManager.isClickGuiOpen()) {
+			pendingTime = System.nanoTime();
 			pendingX += event.getRelX();
 			pendingY += event.getRelY();
-			if (System.nanoTime() - lastMoveTime >= SAMPLE_INTERVAL_NS)
+			if (pendingTime - lastMoveTime >= SAMPLE_INTERVAL_NS)
 				flushMove();
 		}
 	}
@@ -162,8 +164,8 @@ public class MacroRecorder
 	private void flushMove() {
 		if (pendingX == 0 && pendingY == 0)
 			return;
-		lastMoveTime = System.nanoTime();
-		currentMacro.add(new MouseDeltaMacroEvent(lastMoveTime - startTime, pendingX, pendingY));
+		lastMoveTime = pendingTime;
+		currentMacro.add(new MouseDeltaMacroEvent(pendingTime - startTime, pendingX, pendingY));
 		pendingX = pendingY = 0;
 	}
 

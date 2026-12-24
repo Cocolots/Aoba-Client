@@ -62,7 +62,9 @@ public class KeyClickMacroEvent extends MacroEvent {
 
 	@Override
 	public void execute() {
-		KeyEvent keyEvent = new KeyEvent(button, keycode, mods);
-		((IKeyboardHandler) MC.keyboardHandler).invokeKeyPress(MC.getWindow().handle(), action, keyEvent);
+		MC.execute(() -> {
+			KeyEvent keyEvent = new KeyEvent(button, keycode, mods);
+			((IKeyboardHandler) MC.keyboardHandler).invokeKeyPress(MC.getWindow().handle(), action, keyEvent);
+		});
 	}
 }

@@ -59,11 +59,13 @@ public class MouseClickMacroEvent extends MacroEvent {
 
 	@Override
 	public void execute() {
-		MouseHandler mouse = MC.mouseHandler;
-		IMouseHandler iMouse = (IMouseHandler)mouse;
-		if(iMouse != null) {
-			MouseButtonInfo buttonInfo = new MouseButtonInfo(button, mods);
-			iMouse.executeOnMouseButton(MC.getWindow().handle(), buttonInfo, action);
-		}
+		MC.execute(() -> {
+			MouseHandler mouse = MC.mouseHandler;
+			IMouseHandler iMouse = (IMouseHandler)mouse;
+			if(iMouse != null) {
+				MouseButtonInfo buttonInfo = new MouseButtonInfo(button, mods);
+				iMouse.executeOnMouseButton(MC.getWindow().handle(), buttonInfo, action);
+			}
+		});
 	}
 }

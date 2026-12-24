@@ -44,8 +44,10 @@ public class MouseDeltaMacroEvent extends MacroEvent {
 
 	@Override
 	public void execute() {
-		MouseHandler mouse = MC.mouseHandler;
-		((IMouseHandler) mouse).executeOnCursorPos(MC.getWindow().handle(),
-				mouse.xpos() + x, mouse.ypos() + y, x, y);
+		MC.execute(() -> {
+			MouseHandler mouse = MC.mouseHandler;
+			((IMouseHandler) mouse).executeOnCursorPos(MC.getWindow().handle(),
+					mouse.xpos() + x, mouse.ypos() + y, x, y);
+		});
 	}
 }
