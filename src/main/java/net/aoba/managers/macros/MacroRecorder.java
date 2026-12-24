@@ -25,7 +25,7 @@ import net.aoba.event.listeners.MouseScrollListener;
 import net.aoba.managers.macros.actions.KeyClickMacroEvent;
 import net.aoba.managers.macros.actions.MacroEvent;
 import net.aoba.managers.macros.actions.MouseClickMacroEvent;
-import net.aoba.managers.macros.actions.MouseMoveMacroEvent;
+import net.aoba.managers.macros.actions.MouseDeltaMacroEvent;
 import net.aoba.managers.macros.actions.MouseScrollMacroEvent;
 
 /**
@@ -39,6 +39,7 @@ public class MacroRecorder
 	private LinkedList<MacroEvent> currentMacro = new LinkedList<MacroEvent>();
 	private long startTime = 0;
 	private long lastMoveTime = 0;
+	private double pendingX, pendingY;
 	private boolean recording = false;
 
 	private final HashSet<Integer> heldKeys = new HashSet<>();
@@ -52,6 +53,7 @@ public class MacroRecorder
 			currentMacro = new LinkedList<MacroEvent>();
 			recording = true;
 			startTime = System.nanoTime();
+			pendingX = pendingY = 0;
 
 			Aoba.getInstance().eventManager.AddListener(MouseClickListener.class, this);
 			Aoba.getInstance().eventManager.AddListener(MouseMoveListener.class, this);
@@ -66,6 +68,7 @@ public class MacroRecorder
 	 */
 	public void stopRecording() {
 		if (recording) {
+			flushMove();
 			long timeStamp = System.nanoTime() - startTime;
 
 			// Set the macro to release all keys currently pressed at the end.
@@ -116,6 +119,7 @@ public class MacroRecorder
 				&& event.GetKey() != 256
 				&& !Aoba.getInstance().guiManager.isClickGuiOpen()) {
 			heldKeys.remove(Integer.valueOf(event.GetKey()));
+			flushMove();
 			long timeStamp = System.nanoTime() - startTime;
 			currentMacro.add(new KeyClickMacroEvent(timeStamp, event.GetKey(), event.GetKeyCode(), event.GetAction(),
 					event.GetModifiers()));
@@ -128,6 +132,7 @@ public class MacroRecorder
 				&& event.GetKey() != 256
 				&& !Aoba.getInstance().guiManager.isClickGuiOpen()) {
 			heldKeys.add(event.GetKey());
+			flushMove();
 			long timeStamp = System.nanoTime() - startTime;
 			currentMacro.add(new KeyClickMacroEvent(timeStamp, event.GetKey(), event.GetKeyCode(), event.GetAction(),
 					event.GetModifiers()));
@@ -138,25 +143,28 @@ public class MacroRecorder
 	@Override
 	public void onMouseScroll(MouseScrollEvent event) {
 		if (!Aoba.getInstance().guiManager.isClickGuiOpen()) {
+			flushMove();
 			long timeStamp = System.nanoTime() - startTime;
 			currentMacro.add(new MouseScrollMacroEvent(timeStamp, event.GetHorizontal(), event.GetVertical()));
 		}
 	}
 
 	@Override
-	public void onMouseMove(MouseMoveEvent mouseMoveEvent) {
+	public void onMouseMove(MouseMoveEvent event) {
 		if (!Aoba.getInstance().guiManager.isClickGuiOpen()) {
-			if (mouseMoveEvent.getX() == 0 && mouseMoveEvent.getY() == 0)
-				return;
-
-			long now = System.nanoTime();
-			if (now - lastMoveTime < SAMPLE_INTERVAL_NS)
-				return;
-
-			lastMoveTime = now;
-			long timeStamp = now - startTime;
-			currentMacro.add(new MouseMoveMacroEvent(timeStamp, mouseMoveEvent.getX(), mouseMoveEvent.getY()));
+			pendingX += event.getRelX();
+			pendingY += event.getRelY();
+			if (System.nanoTime() - lastMoveTime >= SAMPLE_INTERVAL_NS)
+				flushMove();
 		}
+	}
+
+	private void flushMove() {
+		if (pendingX == 0 && pendingY == 0)
+			return;
+		lastMoveTime = System.nanoTime();
+		currentMacro.add(new MouseDeltaMacroEvent(lastMoveTime - startTime, pendingX, pendingY));
+		pendingX = pendingY = 0;
 	}
 
 	@Override
@@ -166,6 +174,7 @@ public class MacroRecorder
 				heldMouseButtons.add(mouseClickEvent.button);
 			else if (mouseClickEvent.action == InputConstants.RELEASE)
 				heldMouseButtons.remove(Integer.valueOf(mouseClickEvent.button));
+			flushMove();
 			long timeStamp = System.nanoTime() - startTime;
 			currentMacro.add(new MouseClickMacroEvent(timeStamp, mouseClickEvent.button, mouseClickEvent.action,
 					mouseClickEvent.mods));

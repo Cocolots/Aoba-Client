@@ -83,7 +83,7 @@ public class MouseHandlerMixin {
 			double cursorDeltaX = x - this.xpos;
 			double cursorDeltaY = y - this.ypos;
 
-			MouseMoveEvent event = new MouseMoveEvent(x, y, cursorDeltaX, cursorDeltaY);
+			MouseMoveEvent event = new MouseMoveEvent(x, y, cursorDeltaX, cursorDeltaY, xrel, yrel);
 			aoba.eventManager.Fire(event);
 
 			if (event.isCancelled()) {

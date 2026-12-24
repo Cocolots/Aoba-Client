@@ -18,12 +18,16 @@ public class MouseMoveEvent extends AbstractEvent {
 	private final double y;
 	private final double deltaX;
 	private final double deltaY;
+	private final double relX;
+	private final double relY;
 
-	public MouseMoveEvent(double x, double y, double deltaX, double deltaY) {
+	public MouseMoveEvent(double x, double y, double deltaX, double deltaY, double relX, double relY) {
         this.x = x;
 		this.y = y;
 		this.deltaX = deltaX;
 		this.deltaY = deltaY;
+		this.relX = relX;
+		this.relY = relY;
 	}
 
 	public double getY() {
@@ -40,6 +44,14 @@ public class MouseMoveEvent extends AbstractEvent {
 
 	public double getDeltaY() {
 		return deltaY;
+	}
+
+	public double getRelX() {
+		return relX;
+	}
+
+	public double getRelY() {
+		return relY;
 	}
 
 	@Override
