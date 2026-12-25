@@ -30,7 +30,7 @@ public class MacroPlayer {
 
 	private Macro currentMacro = null;
 	private volatile boolean isPlaying = false;
-	private Thread playbackThread = null;
+	private volatile Thread playbackThread = null;
 	private Runnable curOnFinished;
 
 	public void play(Macro macro) {
@@ -137,7 +137,7 @@ public class MacroPlayer {
 		} catch (InterruptedException e) {
 
 		} finally {
-			if (isPlaying) {
+			if (isPlaying && playbackThread == Thread.currentThread()) {
 				this.stop();
 			}
 		}
