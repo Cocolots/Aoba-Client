@@ -30,6 +30,7 @@ import net.aoba.gui.GuiManager;
 import net.aoba.managers.macros.actions.KeyClickMacroEvent;
 import net.aoba.managers.macros.actions.MacroEvent;
 import net.aoba.managers.macros.actions.MouseClickMacroEvent;
+import net.aoba.managers.macros.actions.MouseDeltaMacroEvent;
 import net.aoba.managers.macros.actions.MouseMoveMacroEvent;
 import net.aoba.managers.macros.actions.MouseScrollMacroEvent;
 import net.aoba.utils.input.Keybind;
@@ -52,6 +53,7 @@ public class MacroManager implements KeyDownListener {
 	private static final byte EVENT_CLICK = 0x02;
 	private static final byte EVENT_MOVE = 0x03;
 	private static final byte EVENT_SCROLL = 0x04;
+	private static final byte EVENT_MOVE_DELTA = 0x05;
 
 	private final ObservableList<Macro> macros = new ObservableList<>();
 
@@ -120,6 +122,7 @@ public class MacroManager implements KeyDownListener {
 					case EVENT_CLICK -> new MouseClickMacroEvent();
 					case EVENT_MOVE -> new MouseMoveMacroEvent();
 					case EVENT_SCROLL -> new MouseScrollMacroEvent();
+					case EVENT_MOVE_DELTA -> new MouseDeltaMacroEvent();
 					default -> null;
 				};
 				if (event != null) {
@@ -167,6 +170,7 @@ public class MacroManager implements KeyDownListener {
 							case MouseClickMacroEvent _ -> EVENT_CLICK;
 							case MouseMoveMacroEvent _ -> EVENT_MOVE;
 							case MouseScrollMacroEvent _ -> EVENT_SCROLL;
+							case MouseDeltaMacroEvent _ -> EVENT_MOVE_DELTA;
 							default -> -1;
 						};
 
