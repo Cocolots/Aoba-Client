@@ -34,7 +34,7 @@ import net.aoba.managers.macros.actions.MouseScrollMacroEvent;
 public class MacroRecorder
 		implements MouseClickListener, MouseMoveListener, MouseScrollListener, KeyDownListener, KeyUpListener {
 
-	private static final long SAMPLE_INTERVAL_NS = 4_000_000; // 1ms = 1000Hz, default 4000hz
+	private static final long SAMPLE_INTERVAL_NS = 1_000_000; // 1ms = 1000Hz
 
 	private LinkedList<MacroEvent> currentMacro = new LinkedList<MacroEvent>();
 	private long startTime = 0;

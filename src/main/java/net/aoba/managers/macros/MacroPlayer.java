@@ -137,7 +137,9 @@ public class MacroPlayer {
 		} catch (InterruptedException e) {
 
 		} finally {
-			this.stop();
+			if (isPlaying) {
+				this.stop();
+			}
 		}
 	}
 }
