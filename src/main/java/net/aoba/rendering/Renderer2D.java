@@ -15,6 +15,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import com.mojang.renderpearl.api.device.DeviceType;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 import org.lwjgl.system.MemoryUtil;
@@ -36,7 +40,7 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.aoba.Aoba;
 import net.aoba.gui.types.Rectangle;
 import net.aoba.rendering.msaa.IAAHandler;
@@ -50,7 +54,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.MappableRingBuffer;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -62,7 +66,8 @@ public class Renderer2D extends AbstractRenderer {
 	private final ByteBufferBuilder byteBufferBuilder = new ByteBufferBuilder(131072);
 	private @Nullable MappableRingBuffer vertexBuffer;
 	private @Nullable ProjectionMatrixBuffer projectionBuffer;
-	private static final int MSAA_SAMPLES = 4;
+	private final boolean nativeResolution = Boolean.parseBoolean(System.getProperty("aoba.nativeHud",
+			Boolean.toString(RenderSystem.getDevice().getDeviceInfo().type() == DeviceType.INTEGRATED)));
 	private final IAAHandler msaaHandler = new SSAAHandler();
 	private @Nullable GpuTexture gameSnapshotTexture;
 	private @Nullable GpuTextureView gameSnapshotTextureView;
@@ -82,7 +87,7 @@ public class Renderer2D extends AbstractRenderer {
 		return deltaTracker;
 	}
 
-	public void captureGameSnapshot() {
+	private void captureGameSnapshot() {
 		GpuTexture mainColor = MC.gameRenderer.mainRenderTarget().getColorTexture();
 		if (mainColor == null)
 			return;
@@ -503,6 +508,10 @@ public class Renderer2D extends AbstractRenderer {
 
 		RenderSystem.backupProjectionMatrix();
 		try {
+			if (!nativeResolution) {
+				Window window = MC.getWindow();
+				msaaHandler.prepare(window.getWidth(), window.getHeight(), 4);
+			}
 			List<DrawCmd> draws = uploadVertexData(batches);
 			if (!draws.isEmpty()) {
 				executeDraw(draws);
@@ -594,9 +603,9 @@ public class Renderer2D extends AbstractRenderer {
 			GpuSampler sampler = null;
 			TextureSource ts = batch.state.textureSource;
 			if (ts.identifier != null) {
-				AbstractTexture tex = MC.getTextureManager().getTexture(ts.identifier);
-				texView = tex.getTextureView();
-				sampler = tex.getSampler();
+				TextureHandle tex = MC.getTextureManager().getTexture(ts.identifier);
+				texView = tex.textureView();
+				sampler = tex.sampler();
 			} else if (ts.directView != null) {
 				texView = ts.directView;
 				sampler = ts.directSampler;
@@ -626,7 +635,9 @@ public class Renderer2D extends AbstractRenderer {
 		GpuBufferSlice transforms = uploadGuiTransform();
 
 		int maxIdx = 0;
+		boolean needsSnapshot = false;
 		for (DrawCmd cmd : draws) {
+			needsSnapshot |= cmd.shader.needsGameFramebuffer();
 			if (cmd.indexCount > maxIdx) {
 				maxIdx = cmd.indexCount;
 			}
@@ -636,14 +647,18 @@ public class Renderer2D extends AbstractRenderer {
 		GpuBuffer idxBuffer = seqBuf.getBuffer(maxIdx);
 		IndexType idxType = seqBuf.type();
 
-		msaaHandler.prepare(screenW, screenH, MSAA_SAMPLES);
+		if (needsSnapshot) captureGameSnapshot();
 
-		try (RenderPass pass = msaaHandler.beginPass()) {
+		try (RenderPass pass = nativeResolution
+				? RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+						() -> "Aoba HUD", RenderPassLayouts.COLOR_ONLY,
+						MC.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(), null, OptionalDouble.empty())
+				: msaaHandler.beginPass()) {
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setUniform("DynamicTransforms", transforms);
 
 			for (DrawCmd draw : draws) {
-				pass.setPipeline(RenderSystem.getCompiledPipeline(draw.shader.pipeline()));
+				pass.setPipeline(RenderSystem.getCompiledPipeline(draw.shader.pipeline(), pass.activeSubpass()));
 				pass.setVertexBuffer(0, draw.vertexBuffer.slice());
 
 				if (draw.scissor != null) {
@@ -667,8 +682,10 @@ public class Renderer2D extends AbstractRenderer {
 			}
 		}
 
-		IAAHandler.ResolvedTarget resolved = msaaHandler.resolve();
-		Aoba.getInstance().compositor.compose(resolved.view(), resolved.sampler());
+		if (!nativeResolution) {
+			IAAHandler.ResolvedTarget resolved = msaaHandler.resolve();
+			Aoba.getInstance().compositor.compose(resolved.view(), resolved.sampler());
+		}
 	}
 
 	private void ensureVertexBuffer(int requiredSize) {

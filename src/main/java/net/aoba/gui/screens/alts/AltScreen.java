@@ -87,8 +87,8 @@ public class AltScreen extends Screen {
 	}
 
     @Override
-    public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
-        super.extractRenderState(graphics, mouseX, mouseY, a);
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 		graphics.centeredText(font,
 				"Currently Logged Into: " + Minecraft.getInstance().getUser().getName(), width / 2, 20,
 				0xFFFFFFFF);
@@ -144,7 +144,7 @@ public class AltScreen extends Screen {
 	}
 
 	@Override
-	protected void extractPanorama(final GuiGraphicsExtractor graphics, final float a){
+	protected void extractPanorama(final GuiGraphicsExtractor graphics){
 		try {
 			AOBA_ROTATING_PANORAMA_RENDERER.extractRenderState(graphics, this.width, this.height, true);
 		} catch (IllegalStateException e) {

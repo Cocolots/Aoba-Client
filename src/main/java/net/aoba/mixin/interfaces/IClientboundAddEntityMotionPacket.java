@@ -18,16 +18,15 @@
 
 package net.aoba.mixin.interfaces;
 
-import java.util.Optional;
-import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundAddEntityMotionPacket;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ClientboundExplodePacket.class)
-public interface IClientboundExplodePacket {
+@Mixin(ClientboundAddEntityMotionPacket.class)
+public interface IClientboundAddEntityMotionPacket {
 	@Mutable
-	@Accessor("playerKnockback")
-	void setPlayerKnockback(Optional<Vec3> knockback);
+	@Accessor("impulse")
+	void setImpulse(Vec3 impulse);
 }

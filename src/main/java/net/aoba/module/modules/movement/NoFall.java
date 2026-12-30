@@ -161,7 +161,7 @@ public class NoFall extends Module implements TickListener, SendPacketListener {
 				break;
 
 			Fluid fluid = state.getFluidState().getType();
-			if (fluid == Fluids.WATER || fluid == Fluids.FLOWING_WATER) {
+			if (fluid == Fluids.WATER) {
 				return true;
 			}
 		}

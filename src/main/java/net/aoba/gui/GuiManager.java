@@ -516,8 +516,8 @@ public class GuiManager implements KeyDownListener, TickListener, Render2DListen
 
 		// Draw Tooltip on top of all UI elements
 		if (tooltip != null && enableTooltips.getValue()) {
-			int mouseX = (int) MC.mouseHandler.xpos();
-			int mouseY = (int) MC.mouseHandler.ypos();
+			int mouseX = (int) ((net.aoba.mixin.interfaces.IMouseHandler) MC.mouseHandler).aobaX();
+			int mouseY = (int) ((net.aoba.mixin.interfaces.IMouseHandler) MC.mouseHandler).aobaY();
 			Font tooltipFont = fontSetting.getValue().getRenderer();
 			int tooltipWidth = Renderer2D.getStringWidth(tooltip, tooltipFont) + 2;
 			int tooltipHeight = 10;

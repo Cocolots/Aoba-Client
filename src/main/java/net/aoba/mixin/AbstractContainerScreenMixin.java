@@ -6,10 +6,11 @@ import java.awt.Color;
 import java.util.List;
 import java.util.Objects;
 
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -54,12 +55,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
 	}
 
 	@Shadow
-	@Nullable
-	protected Slot hoveredSlot;
-	@Shadow
-	protected int leftPos;
-	@Shadow
-	protected int topPos;
+	protected abstract SlotWidget getHoveredSlot();
 
 	private boolean hasItems(ItemStack itemStack) {
 		ItemContainerContents compoundTag = itemStack.get(DataComponents.CONTAINER);
@@ -67,11 +63,15 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
 	}
 
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
-	private void onRender(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+	private void onRender(GuiGraphicsExtractor context, CallbackInfo ci) {
+		SlotWidget widget = getHoveredSlot();
+		Slot hoveredSlot = widget == null ? null : widget.slot();
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
 		Tooltips tooltips = Aoba.getInstance().moduleManager.tooltips;
 
 		if (tooltips.state.getValue() && hoveredSlot != null && !hoveredSlot.getItem().isEmpty()
-				&& minecraft.player.inventoryMenu.getCarried().isEmpty()) {
+				&& minecraft.player.containerMenu.getCarried().isEmpty()) {
 			if (hasItems(hoveredSlot.getItem()) && tooltips.getStorage()) {
 				renderShulkerToolTip(context, mouseX, mouseY, 0, 0, hoveredSlot.getItem());
 			} else if (hoveredSlot.getItem().getItem() == Items.FILLED_MAP && tooltips.getMap()) {
@@ -93,7 +93,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
 				try {
 					ShulkerBoxBlock shulkerBoxBlock = (ShulkerBoxBlock) bi.getBlock();
 
-					Color c = new Color(Objects.requireNonNull(shulkerBoxBlock.getColor()).getTextureDiffuseColor());
+					Color c = new Color(net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick(Objects.requireNonNull(shulkerBoxBlock.getColor())));
 					colors = new float[] { c.getRed() / 255f, c.getGreen() / 255f, c.getRed() / 255f,
 							c.getAlpha() / 255f };
 				} catch (NullPointerException npe) {
@@ -125,7 +125,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
 	private void extractRenderState(GuiGraphicsExtractor context, List<ItemStack> itemStacks, int offsetX, int offsetY, int mouseX, int mouseY,
 			float[] colors) {
 		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-				() -> "Aoba Depth Clear",
+				() -> "Aoba Depth Clear", RenderPassLayouts.COLOR_DEPTH,
 				MC.gameRenderer.mainRenderTarget().getColorTextureView(),
 				Optional.empty(),
 				MC.gameRenderer.mainRenderTarget().hasDepth() ? MC.gameRenderer.mainRenderTarget().getDepthTextureView() : null,
@@ -182,21 +182,6 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
 				context.map(mapRenderState);
 				context.pose().popMatrix();
 			}
-		}
-	}
-
-	@Inject(method = "extractTooltip", at = @At("HEAD"), cancellable = true)
-	private void onDrawMouseoverTooltip(GuiGraphicsExtractor context, int x, int y, CallbackInfo ci) {
-		Tooltips tooltips = Aoba.getInstance().moduleManager.tooltips;
-
-		if (hoveredSlot != null && !hoveredSlot.getItem().isEmpty()
-				&& minecraft.player.inventoryMenu.getCarried().isEmpty()) {
-			if (hoveredSlot.getItem().getItem() == Items.FILLED_MAP && tooltips.state.getValue() && tooltips.getMap())
-				ci.cancel();
-			else if (hoveredSlot.getItem().getItem() instanceof BlockItem
-					&& ((BlockItem) hoveredSlot.getItem().getItem()).getBlock() instanceof ShulkerBoxBlock
-					&& tooltips.state.getValue() && tooltips.getStorage())
-				ci.cancel();
 		}
 	}
 }

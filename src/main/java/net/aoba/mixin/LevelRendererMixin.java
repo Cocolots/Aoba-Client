@@ -19,7 +19,6 @@
 package net.aoba.mixin;
 
 import org.joml.Matrix4f;
-import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -43,9 +42,9 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 @Mixin(LevelRenderer.class)
 public class LevelRendererMixin {
 
-	@Inject(method = "render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Lorg/joml/Vector4f;ZZ)V", at = @At("TAIL"))
+	@Inject(method = "render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V", at = @At("TAIL"))
 	private void onAfterRenderLevel(GraphicsResourceAllocator resourceAllocator, boolean renderOutline,
-			CameraRenderState cameraState, GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky,
+			CameraRenderState cameraState, GpuBufferSlice terrainFog,
 			boolean consistentDepthRequired, CallbackInfo ci) {
 		AobaClient aoba = Aoba.getInstance();
 		Minecraft mc = Minecraft.getInstance();
@@ -66,10 +65,6 @@ public class LevelRendererMixin {
 		renderer.beginFrame(matrixStack, cullFrustum, camera, cameraState, deltaTracker);
 		aoba.eventManager.Fire(new Render3DEvent(renderer));
 		renderer.render();
-
-		if (aoba.render2D != null) {
-			aoba.render2D.captureGameSnapshot();
-		}
 	}
 
 	@Inject(at = @At("HEAD"), method = "submitBlockOutline(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/LevelRenderState;)V", cancellable = true)

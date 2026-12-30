@@ -54,7 +54,7 @@ public class CameraMixin {
 	}
 
 	@Inject(at = {
-			@At("HEAD") }, method = "getFluidInCamera()Lnet/minecraft/world/level/material/FogType;", cancellable = true)
+			@At("HEAD") }, method = "getFogType()Lnet/minecraft/world/level/material/FogType;", cancellable = true)
 	private void onGetSubmersionType(CallbackInfoReturnable<FogType> cir) {
 		AobaClient aoba = Aoba.getInstance();
 		if (aoba == null)

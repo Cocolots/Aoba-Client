@@ -40,10 +40,10 @@ public class GuiMixin {
 	private static final String PUMPKIN_PATH = "textures/misc/pumpkinblur.png";
 	
 
-	@Inject(at = @At("TAIL"), method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V")
-	private void onRenderPlayerList(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
+	@Inject(at = @At("TAIL"), method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V")
+	private void onRenderPlayerList(GuiGraphicsExtractor context, CallbackInfo ci) {
 		Renderer2D renderer = Aoba.getInstance().render2D;
-		renderer.beginFrame(context, tickCounter);
+		renderer.beginFrame(context, net.minecraft.client.Minecraft.getInstance().getDeltaTracker());
 		Aoba.getInstance().eventManager.Fire(new Render2DEvent(renderer));
 	}
 
@@ -83,7 +83,7 @@ public class GuiMixin {
 	}
 
 	@Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true)
-	private void onRenderCrosshair(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
+	private void onRenderCrosshair(GuiGraphicsExtractor context, CallbackInfo ci) {
 		if (Aoba.getInstance().guiManager.isClickGuiOpen()) {
 			ci.cancel();
 			return;

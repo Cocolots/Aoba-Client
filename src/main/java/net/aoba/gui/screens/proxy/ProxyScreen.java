@@ -127,7 +127,7 @@ public class ProxyScreen extends Screen {
 	}
 
 	@Override
-	protected void extractPanorama(final GuiGraphicsExtractor graphics, final float a){
+	protected void extractPanorama(final GuiGraphicsExtractor graphics){
 		try {
 			AOBA_ROTATING_PANORAMA_RENDERER.extractRenderState(graphics, this.width, this.height, true);
 		} catch (IllegalStateException e) {

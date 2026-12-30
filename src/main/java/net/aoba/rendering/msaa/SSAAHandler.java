@@ -7,6 +7,7 @@ import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.FilterMode;
@@ -55,7 +56,7 @@ public class SSAAHandler implements IAAHandler {
 
 	@Override
 	public RenderPass beginPass() {
-		return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Aoba SSAA",
+		return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Aoba SSAA", RenderPassLayouts.COLOR_ONLY,
 				colorTextureView, Optional.of(new Vector4f(0.0f)), null, OptionalDouble.empty());
 	}
 

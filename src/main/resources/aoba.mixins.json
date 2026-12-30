@@ -7,7 +7,7 @@
     "interfaces.IKeyboardHandler",
     "interfaces.IEntity",
     "interfaces.IClientboundSetEntityMotionPacket",
-    "interfaces.IClientboundExplodePacket",
+    "interfaces.IClientboundAddEntityMotionPacket",
     "interfaces.ILivingEntity",
     "interfaces.IMinecraft",
     "interfaces.IModelPart",
@@ -63,6 +63,7 @@
     "LevelExtractorMixin",
     "LevelRendererMixin",
     "AbstractContainerScreenMixin",
+    "SlotWidgetMixin",
     "AbstractHorseMixin",
     "ClientChunkCacheMixin",
 	"AnimalMixin"

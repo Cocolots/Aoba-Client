@@ -73,8 +73,8 @@ public class EditProxyScreen extends Screen {
 	}
 
     @Override
-	public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(final GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		graphics.centeredText(font, "Edit Proxy", width / 2, 20, 0xFFFFFFFF);
 		graphics.text(font, "IP:", width / 2 - 100, height / 2 - 90, 0xFFFFFFFF);
 		graphics.text(font, "Port:", width / 2 - 100, height / 2 - 50, 0xFFFFFFFF);

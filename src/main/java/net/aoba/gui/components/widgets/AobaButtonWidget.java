@@ -46,7 +46,7 @@ public class AobaButtonWidget extends AbstractButton {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	protected void extractContents(GuiGraphicsExtractor graphics) {
 		if (isHovered() && hoverStartTime == 0) {
 			hoverStartTime = System.nanoTime();
 		} else if (!isHovered()) {

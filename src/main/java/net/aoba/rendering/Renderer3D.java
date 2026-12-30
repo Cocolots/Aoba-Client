@@ -24,6 +24,7 @@ import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -41,7 +42,7 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import net.aoba.Aoba;
 import net.aoba.rendering.shaders.Shader;
@@ -343,7 +344,7 @@ public class Renderer3D extends AbstractRenderer {
 			GpuBufferSlice transforms = uploadIdentityTransform();
 			
 			ensureOffscreenResources(screenW, screenH);
-			try (RenderPass pass = encoder.createRenderPass(() -> "Aoba 3D Shaders", offscreenColorView,
+			try (RenderPass pass = encoder.createRenderPass(() -> "Aoba 3D Shaders", RenderPassLayouts.COLOR_DEPTH, offscreenColorView,
 					Optional.of(new Vector4f(0.0F)), offscreenDepthView, OptionalDouble.of(1.0))) {
 
 				RenderSystem.bindDefaultUniforms(pass);
@@ -356,7 +357,7 @@ public class Renderer3D extends AbstractRenderer {
 
 				for (int i = 0; i < batchCount; i++) {
 					DrawBatch batch = pendingBatches.get(i);
-					pass.setPipeline(RenderSystem.getCompiledPipeline(batch.shader.pipeline3D()));
+					pass.setPipeline(RenderSystem.getCompiledPipeline(batch.shader.pipeline3D(), pass.activeSubpass()));
 					pass.setUniform("AobaShaderParams", paramSlices.get(i));
 					pass.setUniform("Sampler0", getWhiteTextureView(), getWhiteSampler());
 					pass.drawIndexed(batch.mesh.drawState().indexCount(), 1, 0, offsets[i] / vertexSize, 0);

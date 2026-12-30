@@ -46,6 +46,7 @@ public class FriendsList {
 	}
 
 	public void load() {
+		if (java.nio.file.Files.notExists(friendsFile.toPath())) return;
 		try (FileInputStream fis = new FileInputStream(friendsFile)) {
 			Properties props = new Properties();
 			props.loadFromXML(fis);

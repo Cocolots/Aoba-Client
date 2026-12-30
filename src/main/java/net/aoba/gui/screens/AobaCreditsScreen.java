@@ -17,7 +17,7 @@ import net.aoba.rendering.shaders.Shader;
 import net.aoba.rendering.utils.TextureBank;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 
 public class AobaCreditsScreen extends Screen {
@@ -39,10 +39,10 @@ public class AobaCreditsScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(final GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 
-		animationProgress += a / (ANIMATION_DURATION / 1000.0f);
+		animationProgress += graphics.partialTicks() / (ANIMATION_DURATION / 1000.0f);
 		if (animationProgress >= 1.0f) {
 			animationProgress = 0.0f;
 			currentContributorIndex = (currentContributorIndex + 1) % CONTRIBUTORS.size();
@@ -57,7 +57,7 @@ public class AobaCreditsScreen extends Screen {
 		int logoHeight = 70;
 		int logoY = baseY + 20;
 
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TextureBank.mainmenu_logo, (width - 185) / 2, logoY - 100,
+		graphics.blit(GuiPipeline.TEXTURED, TextureBank.mainmenu_logo, (width - 185) / 2, logoY - 100,
 				0, 0, 185, logoHeight, 185, 70, 185, 70);
 
 		for (int i = 0; i < CONTRIBUTORS.size(); i++) {
@@ -89,7 +89,7 @@ public class AobaCreditsScreen extends Screen {
 	}
 
 	@Override
-	protected void extractPanorama(final GuiGraphicsExtractor graphics, final float a){
+	protected void extractPanorama(final GuiGraphicsExtractor graphics){
 		try {
 			AOBA_ROTATING_PANORAMA_RENDERER.extractRenderState(graphics, this.width, this.height, true);
 		} catch (IllegalStateException e) {

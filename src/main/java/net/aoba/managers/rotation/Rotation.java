@@ -27,7 +27,7 @@ public record Rotation(double yaw, double pitch) {
 		float gcd = RotationManager.getGCD();
 		float yawDelta = Math.round((float) deltaYaw / gcd) * gcd;
 		float pitchDelta = Math.round((float) deltaPitch / gcd) * gcd;
-		return new Rotation((float) yaw + yawDelta, Mth.clamp((float) pitch + pitchDelta, -90f, 90f));
+		return new Rotation((float) yaw + yawDelta, Math.clamp((float) pitch + pitchDelta, -90f, 90f));
 	}
 
 	public boolean equals(Rotation rotation) {

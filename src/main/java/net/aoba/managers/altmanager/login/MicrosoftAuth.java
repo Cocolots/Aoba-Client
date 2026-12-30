@@ -82,7 +82,7 @@ public class MicrosoftAuth {
 						Optional.empty(), Optional.empty());
 				IMC.setSession(session);
 
-				MinecraftServicesDiscoveryService discoveryService = MinecraftServicesDiscoveryService.create(Proxy.NO_PROXY, true);
+				MinecraftServicesDiscoveryService discoveryService = MinecraftServicesDiscoveryService.create(Proxy.NO_PROXY, net.minecraft.SharedConstants.getCurrentVersion().id());
 				UserApiService apiService = discoveryService.createUserApiService(session.getAccessToken());
 				IMC.setUserApiService(apiService);
 				FriendsService friendsService = discoveryService.createFriendsService(session.getAccessToken());
