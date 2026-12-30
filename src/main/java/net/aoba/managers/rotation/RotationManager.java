@@ -22,12 +22,11 @@ import net.aoba.event.listeners.TickListener;
 import net.aoba.managers.rotation.goals.EasingFunction;
 import net.aoba.managers.rotation.goals.Goal;
 import net.aoba.mixin.interfaces.ILocalPlayer;
-import net.aoba.mixin.interfaces.IServerboundUseItemPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 public class RotationManager implements TickListener, Render3DListener, SendPacketListener, SendMovementPacketListener {
@@ -112,7 +111,7 @@ public class RotationManager implements TickListener, Render3DListener, SendPack
 
 		RotationMode mode = currentGoal == null ? RotationMode.NONE : currentGoal.getRotationMode();
 
-		if (mode == RotationMode.NONE || !currentGoal.isFakeRotation() || serverYaw == null || serverPitch == null) {
+		if (!hasServerRotation(currentGoal, serverYaw, serverPitch)) {
 			serverYaw = MC.player.getYRot();
 			serverPitch = MC.player.getXRot();
 		}
@@ -143,28 +142,16 @@ public class RotationManager implements TickListener, Render3DListener, SendPack
 		}
 	}
 	
-	public Vec3 getViewVector() {
-		float pitch;
-		float yaw;
-		
-		if (currentGoal.isFakeRotation()) {
-			yaw =  serverYaw;
-			pitch = serverPitch;
-		} else {
-			yaw = MC.player.getYRot();
-			pitch = MC.player.getXRot();
-		}
-		return calculateViewVector(yaw, pitch);
+	static boolean hasServerRotation(Goal<?> goal, Float yaw, Float pitch) {
+		return goal != null && goal.isFakeRotation() && goal.getRotationMode() != RotationMode.NONE
+				&& yaw != null && pitch != null;
 	}
-	
-	private Vec3 calculateViewVector(float pitch, float yaw) {
-		float realXRot = yaw * (float) (Math.PI / 180.0);
-	      float realYRot = -pitch * (float) (Math.PI / 180.0);
-	      float yCos = Mth.cos(realYRot);
-	      float ySin = Mth.sin(realYRot);
-	      float xCos = Mth.cos(realXRot);
-	      float xSin = Mth.sin(realXRot);
-	      return new Vec3(ySin * xCos, -xSin, yCos * xCos);
+
+	public Vec3 getViewVector() {
+		if (hasServerRotation(currentGoal, serverYaw, serverPitch))
+			return Entity.calculateViewVector(serverPitch, serverYaw);
+
+		return MC.player.getLookAngle();
 	}
 
 	private Rotation getRotationFromGoal(float startYaw, float startPitch, float partialTick, float frameDelta) {
@@ -224,13 +211,7 @@ public class RotationManager implements TickListener, Render3DListener, SendPack
 
 	@Override
 	public void onSendPacket(SendPacketEvent event) {
-		if (currentGoal == null || !currentGoal.isFakeRotation())
-			return;
-
-		if (currentGoal.getRotationMode() == RotationMode.NONE)
-			return;
-
-		if (serverYaw == null || serverPitch == null)
+		if (!hasServerRotation(currentGoal, serverYaw, serverPitch))
 			return;
 
 		if (event.GetPacket() instanceof ServerboundUseItemPacket packet && 
@@ -241,10 +222,7 @@ public class RotationManager implements TickListener, Render3DListener, SendPack
 
 	@Override
 	public void onSendMovementPacket(SendMovementPacketEvent.Pre event) {
-		if (currentGoal == null || !currentGoal.isFakeRotation())
-			return;
-
-		if (currentGoal.getRotationMode() == RotationMode.NONE)
+		if (!hasServerRotation(currentGoal, serverYaw, serverPitch))
 			return;
 
 		// Fabricate our own packet.
