@@ -56,15 +56,15 @@ public class InteractionUtils {
 	}
 	
 	/**
-	 * Raycasts towards a specific block at a specific vector.
+	 * Raycasts towards a specific face of a block.
 	 * 
 	 * @param targetBlock Block to raycast to.
 	 * @param face        Face to check.
-	 * @return BlockHitResult if a ray collision occured, null otherwise.
+	 * @return The hit if both the block and face match, or null otherwise.
 	 */
 	public static BlockHitResult raycastBlock(BlockPos targetBlock, Direction face) {
 		BlockHitResult ray = raycastBlock(targetBlock);
-		if (ray.getDirection() != face)
+		if (ray == null || ray.getDirection() != face)
 			return null;
 		return ray;
 	}
