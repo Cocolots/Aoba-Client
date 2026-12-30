@@ -8,11 +8,18 @@
 
 package net.aoba.module.modules.misc;
 
+import com.mojang.logging.LogUtils;
 import net.aoba.module.Category;
 import net.aoba.module.Module;
 import net.aoba.utils.discord.RPCManager;
 
 public class DiscordRPCModule extends Module {
+
+    private RPCManager manager;
+
+    RPCManager createManager() {
+        return new RPCManager();
+    }
 
     public DiscordRPCModule() {
         super("DiscordRPC");
@@ -23,19 +30,25 @@ public class DiscordRPCModule extends Module {
 
     @Override
     public void onDisable() {
-        RPCManager rpcManager = new RPCManager();
-        rpcManager.stopRpc();
-        // Turns the Discord RPC Off
+        if (manager != null) {
+            manager.stopRpc();
+            manager = null;
+        }
     }
 
     @Override
     public void onEnable() {
-        RPCManager rpcManager = new RPCManager();
-        rpcManager.startRpc();
-        // Turns the Discord RPC On
+        try {
+            RPCManager candidate = createManager();
+            candidate.startRpc();
+            manager = candidate;
+        } catch (LinkageError error) {
+            LogUtils.getLogger().warn("Discord RPC is unavailable on this platform, disabling the module", error);
+            state.setValue(false);
+        }
     }
 
     @Override
-    public void onToggle() { // OnEnable And Disable Handle
+    public void onToggle() {
     }
 }

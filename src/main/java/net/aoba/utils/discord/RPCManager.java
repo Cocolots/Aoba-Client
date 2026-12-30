@@ -35,7 +35,6 @@ public class RPCManager {
 
     public void startRpc() {
         if (!started) {
-            started = true;
             DiscordEventHandlers handlers = new DiscordEventHandlers();
             rpc.Discord_Initialize("1497026345862168646", handlers, true, "");
             presence.startTimestamp = (System.currentTimeMillis() / 1000L);
@@ -63,11 +62,13 @@ public class RPCManager {
                     try {
                         Thread.sleep(2000L);
                     } catch (InterruptedException ignored) {
+                        return;
                     }
                 }
             }, "TH-RPC-Handler");
             
             thread.start();
+            started = true;
         }
     }
 
