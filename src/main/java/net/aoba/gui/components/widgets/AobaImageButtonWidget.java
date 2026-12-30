@@ -56,7 +56,7 @@ public class AobaImageButtonWidget extends AbstractButton {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	protected void extractContents(GuiGraphicsExtractor graphics) {
 		if (background) {
 			Shader bgEffect = isHovered() ? GuiManager.buttonHoverBackgroundColor.getValue()
 					: GuiManager.buttonBackgroundColor.getValue();

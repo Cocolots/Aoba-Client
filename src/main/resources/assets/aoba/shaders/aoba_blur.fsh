@@ -23,22 +23,22 @@ layout(location = 0) out vec4 fragColor;
 
 void main() {
     vec4 tint = Tint;
-    float radius = Radius;
+    float radius = max(Radius, 0.0);
     float quality = max(Quality, 1.0);
 
     vec2 texSize = vec2(textureSize(Sampler0, 0));
     vec2 screenUV = gl_FragCoord.xy / Resolution;
 
-    vec3 color = vec3(0.0);
-    float total = 0.0;
-
-    for (float x = -radius; x <= radius; x += quality) {
-        for (float y = -radius; y <= radius; y += quality) {
-            if (x * x + y * y > radius * radius) continue;
-
-            vec2 offset = vec2(x, y) / texSize;
-            float weight = 1.0 - length(vec2(x, y)) / radius;
-            color += texture(Sampler0, screenUV + offset).rgb * weight;
+    vec3 color = texture(Sampler0, screenUV).rgb;
+    float total = 1.0;
+    int steps = int(clamp(ceil(radius / quality), 0.0, 3.0));
+    for (int x = -steps; x <= steps; ++x) {
+        for (int y = -steps; y <= steps; ++y) {
+            if (x == 0 && y == 0) continue;
+            vec2 direction = vec2(x, y) / (float(steps) + 0.5);
+            float weight = 1.0 - length(direction);
+            if (weight <= 0.0) continue;
+            color += texture(Sampler0, screenUV + direction * radius / texSize).rgb * weight;
             total += weight;
         }
     }

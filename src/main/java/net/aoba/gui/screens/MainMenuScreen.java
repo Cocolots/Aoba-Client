@@ -22,7 +22,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import java.net.URI;
 import com.mojang.blaze3d.Blaze3D;
@@ -115,8 +115,8 @@ public class MainMenuScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(drawContext, mouseX, mouseY, delta);
+	public void extractRenderState(GuiGraphicsExtractor drawContext) {
+		super.extractRenderState(drawContext);
 
 		float widgetHeight = (BUTTON_HEIGHT + SPACING) * 5;
 		int startX = (width - BUTTON_WIDTH) / 2;
@@ -125,7 +125,7 @@ public class MainMenuScreen extends Screen {
 		int logoWidth = (int) (LOGO_HEIGHT * (719.0 / 270.0));
 		int logoX = (width - logoWidth) / 2;
 		int logoY = startY - LOGO_HEIGHT;
-		drawContext.blit(RenderPipelines.GUI_TEXTURED, TextureBank.mainmenu_logo, logoX, logoY, 0, 0, logoWidth,
+		drawContext.blit(GuiPipeline.TEXTURED, TextureBank.mainmenu_logo, logoX, logoY, 0, 0, logoWidth,
 				LOGO_HEIGHT, 719, 270, 719, 270);
 
 		drawContext.text(font, "Aoba Client", 2, height - 10, 0xFFFF00FF);
@@ -159,12 +159,12 @@ public class MainMenuScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
-		extractPanorama(graphics, a);
+	public void extractBackground(final GuiGraphicsExtractor graphics) {
+		extractPanorama(graphics);
 	}
 
 	@Override
-	protected void extractPanorama(final GuiGraphicsExtractor graphics, final float a){
+	protected void extractPanorama(final GuiGraphicsExtractor graphics){
 		try {
 			AOBA_ROTATING_PANORAMA_RENDERER.extractRenderState(graphics, this.width, this.height, true);
 		} catch (IllegalStateException e) {

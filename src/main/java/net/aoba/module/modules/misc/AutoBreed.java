@@ -216,7 +216,7 @@ public class AutoBreed extends Module implements TickListener, Render3DListener,
 			// Lerp color opacity and render model.
 			float fade = 1.0f - ((now - entry.getValue()) / (float) BREED_COOLDOWN);
 			Color color = new Color(base.getRed(), base.getGreen(), base.getBlue(),
-					base.getAlpha() * Mth.clamp(fade, 0f, 1f));
+					base.getAlpha() * Math.clamp(fade, 0f, 1f));
 			event.getRenderer().drawEntityModel(entity, Shader.solid(color));
 		}
 	}

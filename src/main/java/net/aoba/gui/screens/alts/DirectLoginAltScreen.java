@@ -65,12 +65,12 @@ public class DirectLoginAltScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(final GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		graphics.centeredText(font, title.getString(), width / 2, 20, 0xFFFFFFFF);
 		graphics.text(font, "Enter Username/Email", width / 2 - 100, height / 2 - 60,
 				0xFFFFFFFF);
-		textFieldAltUsername.extractRenderState(graphics, mouseX, mouseY, a);
+		textFieldAltUsername.extractRenderState(graphics);
 		if (didLoginError) {
 			graphics.text(font, "Incorrect Login (Try using Email rather than Username)",
 					width / 2 - 140, 116, 0xFFFF0000);

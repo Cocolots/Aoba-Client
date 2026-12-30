@@ -48,7 +48,7 @@ public class RPCManager {
 
                     presence.details = getDetails();
 
-                    presence.state = "MC 26.3";
+                    presence.state = "MC " + net.minecraft.SharedConstants.getCurrentVersion().name();
 
                     presence.smallImageText = "logged as - " + MC.getUser().getName();
                     presence.smallImageKey = "https://minotar.net/helm/" + MC.getUser().getName() + "/100.png";

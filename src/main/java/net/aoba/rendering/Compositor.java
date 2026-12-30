@@ -9,6 +9,7 @@ import org.lwjgl.system.MemoryUtil;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -21,16 +22,17 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MappableRingBuffer;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.BindGroupLayouts;
 
 /**
  * Composites an offscreen texture onto the main render target
@@ -38,11 +40,17 @@ import net.minecraft.client.renderer.RenderPipelines;
 public final class Compositor implements AutoCloseable {
 	private static final int VERTEX_BUFFER_USAGE = GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE;
 
-	private static final RenderPipeline PIPELINE = RenderPipelines.register(
-			RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+	private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+					.withBindGroupLayout(BindGroupLayouts.PROJECTION)
+					.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+					.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+					.withVertexShader("core/position_tex_color")
+					.withFragmentShader("core/position_tex_color")
+					.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+					.withPrimitiveTopology(PrimitiveTopology.QUADS)
 					.withLocation("pipeline/aoba_composite")
 					.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
-					.withCull(false).build());
+					.withCull(false).build();
 
 	private @Nullable ByteBufferBuilder byteBuilder;
 	private @Nullable MappableRingBuffer vertexBuffer;
@@ -101,14 +109,14 @@ public final class Compositor implements AutoCloseable {
 				MemoryUtil.memCopy(mesh.vertexBuffer(), mapped.data());
 			}
 
-			try (RenderPass pass = encoder.createRenderPass(() -> "Aoba Composite",
+			try (RenderPass pass = encoder.createRenderPass(() -> "Aoba Composite", mc.gameRenderer.mainRenderTarget().hasDepth() ? RenderPassLayouts.COLOR_DEPTH : RenderPassLayouts.COLOR_ONLY,
 					mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
 					mc.gameRenderer.mainRenderTarget().hasDepth() ? mc.gameRenderer.mainRenderTarget().getDepthTextureView() : null,
 					OptionalDouble.empty())) {
 
 				RenderSystem.bindDefaultUniforms(pass);
 				pass.setUniform("DynamicTransforms", transforms);
-				pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
+				pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE, pass.activeSubpass()));
 				pass.setVertexBuffer(0, gpuBuf.slice());
 				pass.setUniform("Sampler0", textureView, sampler);
 				pass.disableScissor();

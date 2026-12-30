@@ -126,7 +126,7 @@ public class AltSelectionList extends ObjectSelectionList<AltSelectionList.Entry
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+		public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
 			int x = getX();
 			int y = getY();
 

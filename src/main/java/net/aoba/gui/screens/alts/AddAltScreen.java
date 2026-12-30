@@ -50,8 +50,8 @@ public class AddAltScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
-        super.extractRenderState(graphics, mouseX, mouseY, a);
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(font, "Add Alternate Account", width / 2, 20, 0xFFFFFFFF);
         graphics.centeredText(font, "Username:", width / 2 - 75, height / 2 - 50, 0xFFFFFFFF);
     }

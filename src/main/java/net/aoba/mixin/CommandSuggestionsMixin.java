@@ -18,7 +18,6 @@
 
 package net.aoba.mixin;
 
-import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.aoba.Aoba;
@@ -26,7 +25,6 @@ import net.aoba.command.Command;
 import net.aoba.managers.CommandManager;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.apache.commons.lang3.StringUtils;
@@ -47,9 +45,6 @@ import java.util.regex.Pattern;
 public abstract class CommandSuggestionsMixin {
     @Shadow
     private EditBox input;
-    @Shadow
-    @Nullable
-    private ParseResults<SharedSuggestionProvider> currentParse;
     @Shadow
     private CompletableFuture<Suggestions> pendingSuggestions;
     @Shadow

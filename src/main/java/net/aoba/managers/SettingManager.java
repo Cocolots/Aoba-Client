@@ -264,8 +264,9 @@ public class SettingManager {
 
 			// Load config from file.
 			Properties config = new Properties();
-			try (FileInputStream fis = new FileInputStream(MC.gameDirectory + File.separator + "aoba" + File.separator
-					+ "settings" + File.separator + "globals.xml")) {
+			File file = new File(MC.gameDirectory, "aoba/settings/globals.xml");
+			if (java.nio.file.Files.notExists(file.toPath())) return;
+			try (FileInputStream fis = new FileInputStream(file)) {
 				config.loadFromXML(fis);
 			} catch (InvalidPropertiesFormatException e) {
 				LogUtils.getLogger().error("Invalid XML format in properties file: " + e.getMessage());
@@ -288,8 +289,9 @@ public class SettingManager {
 
 			// Load config from file.
 			Properties config = new Properties();
-			try (FileInputStream fis = new FileInputStream(MC.gameDirectory + File.separator + "aoba" + File.separator
-					+ "settings" + File.separator + configName + ".xml")) {
+			File file = new File(MC.gameDirectory, "aoba/settings/" + configName + ".xml");
+			if (java.nio.file.Files.notExists(file.toPath())) return;
+			try (FileInputStream fis = new FileInputStream(file)) {
 				config.loadFromXML(fis);
 			} catch (InvalidPropertiesFormatException e) {
 				LogUtils.getLogger().error("Invalid XML format in properties file: " + e.getMessage());

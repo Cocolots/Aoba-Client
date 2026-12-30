@@ -82,7 +82,7 @@ public class MacroPlayer {
 			}
 
 			for (int key : keys) {
-				KeyEvent keyEvent = new KeyEvent(key, 0, 0);
+				KeyEvent keyEvent = new KeyEvent(key, 0, 0, false);
 				((IKeyboardHandler) MC.keyboardHandler).invokeKeyPress(window, InputConstants.RELEASE, keyEvent);
 			}
 

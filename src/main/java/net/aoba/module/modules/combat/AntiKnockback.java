@@ -8,13 +8,12 @@
 
 package net.aoba.module.modules.combat;
 
-import java.util.Optional;
 
 import net.aoba.Aoba;
 import net.aoba.event.events.ReceivePacketEvent;
 import net.aoba.event.listeners.ReceivePacketListener;
 import net.aoba.mixin.interfaces.IClientboundSetEntityMotionPacket;
-import net.aoba.mixin.interfaces.IClientboundExplodePacket;
+import net.aoba.mixin.interfaces.IClientboundAddEntityMotionPacket;
 import net.aoba.module.AntiCheat;
 import net.aoba.module.Category;
 import net.aoba.module.Module;
@@ -23,7 +22,7 @@ import net.aoba.settings.types.FloatSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
-import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundAddEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityEvent;
@@ -119,14 +118,11 @@ public class AntiKnockback extends Module implements ReceivePacketListener {
 			}
 		}
 
-		// Cancel any explosions.
-		if (packet instanceof ClientboundExplodePacket explosionS2CPacket) {
-			Optional<Vec3> knockbackOptional = explosionS2CPacket.playerKnockback();
-			if (!knockbackOptional.isEmpty()) {
-				Vec3 knockback = knockbackOptional.get();
-				((IClientboundExplodePacket) packet)
-						.setPlayerKnockback(Optional.of(knockback.scale(horizontal.getValue())));
-			}
+		if (packet instanceof ClientboundAddEntityMotionPacket impulse && mc.player != null
+				&& impulse.id() == mc.player.getId()) {
+			Vec3 motion = impulse.impulse();
+			((IClientboundAddEntityMotionPacket) packet).setImpulse(new Vec3(
+					motion.x * horizontal.getValue(), motion.y * vertical.getValue(), motion.z * horizontal.getValue()));
 		}
 
 		// Cancel being launched with a fishing rod.

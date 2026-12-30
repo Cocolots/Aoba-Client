@@ -174,13 +174,13 @@ public class InputHud extends HudWindow {
 			rectInputJump.bindProperty(UIElement.BackgroundProperty, GuiManager.windowBackgroundColor);
 		}
 		
-		if(MC.mouseHandler.isLeftPressed()){
+		if(MC.options.keyAttack.isDown()){
 			rectInputMouseLeft.bindProperty(UIElement.BackgroundProperty, GuiManager.buttonHoverBackgroundColor);
 		}else {
 			rectInputMouseLeft.bindProperty(UIElement.BackgroundProperty, GuiManager.windowBackgroundColor);
 		}
 		
-		if(MC.mouseHandler.isRightPressed()){
+		if(MC.options.keyUse.isDown()){
 			rectInputMouseRight.bindProperty(UIElement.BackgroundProperty, GuiManager.buttonHoverBackgroundColor);
 		}else {
 			rectInputMouseRight.bindProperty(UIElement.BackgroundProperty, GuiManager.windowBackgroundColor);

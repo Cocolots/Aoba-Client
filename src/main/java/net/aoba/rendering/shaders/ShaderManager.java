@@ -21,12 +21,11 @@ import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 
 import net.aoba.rendering.RenderApi;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 
@@ -182,7 +181,7 @@ public class ShaderManager {
 
 	// TODO: Can we somehow make these one?
 	private static RenderPipeline buildShaderPipeline2D(String id) {
-		return RenderPipelines.register(RenderPipeline.builder().withVertexShader(aobaShader(""))
+		return RenderPipeline.builder().withVertexShader(aobaShader(""))
 				.withFragmentShader(aobaShader(id))
 				.withBindGroupLayout(BindGroupLayout.builder()
 						.withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
@@ -193,11 +192,11 @@ public class ShaderManager {
 				.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-				.withLocation(Identifier.fromNamespaceAndPath("aoba", "pipeline/aoba_" + id)).build());
+				.withLocation(Identifier.fromNamespaceAndPath("aoba", "pipeline/aoba_" + id)).build();
 	}
 
 	private static RenderPipeline buildShaderPipeline3D(String id) {
-		return RenderPipelines.register(RenderPipeline.builder().withVertexShader(aobaShader(""))
+		return RenderPipeline.builder().withVertexShader(aobaShader(""))
 				.withFragmentShader(aobaShader(id))
 				.withBindGroupLayout(BindGroupLayout.builder()
 						.withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
@@ -208,7 +207,7 @@ public class ShaderManager {
 				.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-				.withLocation(Identifier.fromNamespaceAndPath("aoba", "pipeline/aoba_3d_" + id)).build());
+				.withLocation(Identifier.fromNamespaceAndPath("aoba", "pipeline/aoba_3d_" + id)).build();
 	}
 
 	/**

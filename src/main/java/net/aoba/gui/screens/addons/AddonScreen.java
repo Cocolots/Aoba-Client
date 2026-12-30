@@ -75,8 +75,8 @@ public class AddonScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(final GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		graphics.centeredText(font, "Addons", 145, 16, 0xFFFFFFFF);
 
 		// Draw Addon Information
@@ -103,16 +103,16 @@ public class AddonScreen extends Screen {
 
 		if (descriptionWidget != null) {
 			if (selectedAddon != null) {
-				descriptionWidget.visible = true;
+				descriptionWidget.setVisible(true);
 				descriptionWidget.setTextColorUneditable(CommonColors.WHITE);
 				descriptionWidget.setValue(selectedAddon.getDescription());
 			} else
-				descriptionWidget.visible = false;
+				descriptionWidget.setVisible(false);
 		}
 	}
 
 	@Override
-	protected void extractPanorama(final GuiGraphicsExtractor graphics, final float a){
+	protected void extractPanorama(final GuiGraphicsExtractor graphics){
 		try {
 			AOBA_ROTATING_PANORAMA_RENDERER.extractRenderState(graphics, this.width, this.height, true);
 		} catch (IllegalStateException e) {

@@ -72,7 +72,6 @@ public class AltManager {
 			// Finds the file and opens it.
 			File altFile = new File("aoba_alts.json");
 			if (!altFile.exists()) {
-				LogUtils.getLogger().error("Alts file not found! Cannot load alts.");
 				return;
 			}
 

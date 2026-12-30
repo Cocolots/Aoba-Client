@@ -102,7 +102,7 @@ public class ProxySelectionList extends ObjectSelectionList<ProxySelectionList.E
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+		public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
 			int x = getX();
 			int y = getY();
 			int lineHeight = 12;
