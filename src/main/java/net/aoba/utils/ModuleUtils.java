@@ -23,6 +23,7 @@ import net.minecraft.world.item.SplashPotionItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.LevelChunk;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -68,28 +69,18 @@ public class ModuleUtils {
 	}
 
 	public static Stream<LevelChunk> getLoadedChunks() {
-		int radius = Math.max(2, AobaClient.MC.options.getEffectiveRenderDistance()) + 3;
-		int diameter = radius * 2 + 1;
+		Minecraft client = AobaClient.MC;
+		if (client.level == null || client.player == null)
+			return Stream.empty();
 
-		ChunkPos center = AobaClient.MC.player.chunkPosition();
-		ChunkPos min = new ChunkPos(center.x() - radius, center.z() - radius);
-		ChunkPos max = new ChunkPos(center.x() + radius, center.z() + radius);
+		int radius = Math.max(2, client.options.getEffectiveRenderDistance()) + 3;
+		return getLoadedChunks(client.level.getChunkSource(), client.player.chunkPosition(), radius);
+	}
 
-		Stream<LevelChunk> stream = Stream.iterate(min, pos -> {
-			int x = pos.x();
-			int z = pos.z();
-			x++;
-
-			if (x > max.x()) {
-				x = min.x();
-				z++;
-			}
-
-			return new ChunkPos(x, z);
-
-		}).limit((long) diameter * diameter).filter(c -> AobaClient.MC.level.hasChunk(c.x(), c.z()))
-				.map(c -> AobaClient.MC.level.getChunk(c.x(), c.z())).filter(Objects::nonNull);
-
-		return stream;
+	static Stream<LevelChunk> getLoadedChunks(ChunkSource source, ChunkPos center, int radius) {
+		// ClientLevel.hasChunk always returns true, and getChunk can return a placeholder.
+		return ChunkPos.rangeClosed(center, radius)
+				.map(pos -> source.getChunkNow(pos.x(), pos.z()))
+				.filter(Objects::nonNull);
 	}
 }
