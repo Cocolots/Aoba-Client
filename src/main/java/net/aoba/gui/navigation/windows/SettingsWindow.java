@@ -8,8 +8,9 @@
 
 package net.aoba.gui.navigation.windows;
 
-import java.io.FileNotFoundException;
 import java.io.IOException;
+
+import com.mojang.logging.LogUtils;
 
 import net.aoba.gui.GuiManager;
 import net.aoba.gui.UIElement;
@@ -50,7 +51,8 @@ public class SettingsWindow extends Window {
 		stackPanel.addChild(headerText);
 		stackPanel.addChild(new SeparatorComponent());
 
-		stackPanel.addChild(new StringComponent("Profile:"));
+		StringComponent profileLabel = new StringComponent("Profile:");
+		stackPanel.addChild(profileLabel);
 
 		GridComponent loadConfigGrid = new GridComponent();
 		loadConfigGrid.setProperty(GridComponent.HorizontalSpacingProperty, 8f);
@@ -67,9 +69,9 @@ public class SettingsWindow extends Window {
 		// Load Config Button
 		ButtonComponent btnLoadConfig = new ButtonComponent(() -> {
 			Object selectedValue = configNames.getProperty(ComboBoxComponent.SelectedItemProperty);
-			if(selectedValue instanceof String selected) {
-				if (selected != null)
-					SettingManager.setCurrentConfig(selected);
+			if (selectedValue instanceof String selected) {
+				boolean loaded = SettingManager.loadProfile(selected);
+				profileLabel.setProperty(StringComponent.TextProperty, loaded ? "Profile:" : "Profile load failed. See log.");
 			}
 		});
 
@@ -100,12 +102,11 @@ public class SettingsWindow extends Window {
 					SettingManager.saveCopy(newFileName);
 					SettingManager.refreshSettingFiles();
 					configNames.setProperty(ComboBoxComponent.ItemsSourceProperty, SettingManager.configNames);
-				} catch (FileNotFoundException e) {
-					e.printStackTrace();
-				} catch (IOException e) {
-					e.printStackTrace();
-				} finally {
+					profileLabel.setProperty(StringComponent.TextProperty, "Profile saved.");
 					fileName.setProperty(TextBoxComponent.TextProperty, "");
+				} catch (IOException | RuntimeException e) {
+					LogUtils.getLogger().error("Could not save profile {}", newFileName, e);
+					profileLabel.setProperty(StringComponent.TextProperty, "Profile save failed. See log.");
 				}
 			}
 		});

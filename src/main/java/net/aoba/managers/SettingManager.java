@@ -9,10 +9,8 @@
 package net.aoba.managers;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -36,10 +34,8 @@ import net.minecraft.world.phys.Vec3;
 public class SettingManager {
 	private static final Minecraft MC = Minecraft.getInstance();
 
-	private static final StringSetting currentConfig = StringSetting.builder().id("selected_config").defaultValue("default")
-			.onUpdate(s -> {
-				loadSettings();
-			}).build();
+	private static final SettingsFile globals = new SettingsFile();
+	private static final SettingsFile profile = new SettingsFile();
 
 	private final static HashSet<Setting<?>> globalSettings = new HashSet<>();
 	private final static HashSet<Setting<?>> settings = new HashSet<>();
@@ -68,9 +64,25 @@ public class SettingManager {
 		globalSettings.add(setting);
 	}
 
+	private static Path settingsDirectory() {
+		return MC.gameDirectory.toPath().resolve("aoba").resolve("settings");
+	}
+
 	public static void setCurrentConfig(String name) {
-		if (configNames.contains(name)) {
-			currentConfig.setValue(name);
+		loadProfile(name);
+	}
+
+	/** Returns false if the selected profile could not be loaded. */
+	public static boolean loadProfile(String name) {
+		if (!configNames.contains(name))
+			return false;
+
+		try {
+			profile.load(settingsDirectory().resolve(name + ".xml"), data -> deserializeSettings(data, settings));
+			return true;
+		} catch (IOException | RuntimeException e) {
+			LogUtils.getLogger().error("Could not load profile {}", name, e);
+			return false;
 		}
 	}
 
@@ -79,78 +91,52 @@ public class SettingManager {
 	 * files.
 	 */
 	public static void refreshSettingFiles() {
-		File settingsDirecotry = new File(MC.gameDirectory + File.separator + "aoba" + File.separator + "settings");
+		File settingsFolder = settingsDirectory().toFile();
+		configNames.clear();
 
-		if (settingsDirecotry.exists() && settingsDirecotry.isDirectory()) {
-			LogUtils.getLogger().info("Found Settings Directory: " + settingsDirecotry.getAbsolutePath());
-			File[] files = settingsDirecotry.listFiles((dir, name) -> name.endsWith(".xml"));
+		if (settingsFolder.exists() && settingsFolder.isDirectory()) {
+			LogUtils.getLogger().info("Found Settings Directory: " + settingsFolder.getAbsolutePath());
+			File[] files = settingsFolder.listFiles((dir, name) -> name.endsWith(".xml"));
 
 			if (files != null) {
 				for (File file : files) {
-					String name = file.getName().replace(".xml", "");
-					if (!name.equals("globals"))
+					String name = file.getName().substring(0, file.getName().length() - 4);
+					if (file.isFile() && !name.equalsIgnoreCase("globals"))
 						configNames.add(name);
 				}
 			}
 		}
 	}
 
-	/**
-	 * Saves the current settings profile to the disk (usually on shutdown)
-	 * 
-	 * @throws FileNotFoundException
-	 * @throws IOException
-	 */
-	public static void saveSettings() throws FileNotFoundException, IOException {
-		File settingsFolder = new File(MC.gameDirectory + File.separator + "aoba" + File.separator + "settings");
-		if (!settingsFolder.exists() && !settingsFolder.mkdirs()) {
-			throw new IOException("Failed to create settings folder: " + settingsFolder.getAbsolutePath());
-		} else {
-			// Save Global config.
-			LogUtils.getLogger().info("Saving global config.");
-			Properties globalConfig = new Properties();
-			fillProperties(globalConfig, globalSettings);
-			try (FileOutputStream out = new FileOutputStream(settingsFolder.getPath() + File.separator + "globals.xml")) {
-				globalConfig.storeToXML(out, null);
-			}
-
-			// Save selectable config.
-			String configName = currentConfig.getValue();
-			LogUtils.getLogger().info("Saving config " + configName + ".");
-			Properties config = new Properties();
-			fillProperties(config, settings);
-			try (FileOutputStream out = new FileOutputStream(settingsFolder.getPath() + File.separator + configName + ".xml")) {
-				config.storeToXML(out, null);
-			}
+	/** Saves only the files that loaded successfully or were absent on first run. */
+	public static void saveSettings() throws IOException {
+		// A failure in either file must not prevent the other shutdown saves.
+		try {
+			globals.save(() -> serializeSettings(globalSettings));
+		} catch (IOException | RuntimeException e) {
+			LogUtils.getLogger().error("Could not save global settings", e);
+		}
+		try {
+			profile.save(() -> serializeSettings(settings));
+		} catch (IOException | RuntimeException e) {
+			LogUtils.getLogger().error("Could not save profile settings", e);
 		}
 	}
 
-	/**
-	 * Saves a copy of the current settings profile to the disk.
-	 * 
-	 * @param fileName File name to save to.
-	 * @throws FileNotFoundException
-	 * @throws IOException
-	 */
-	public static void saveCopy(String fileName) throws FileNotFoundException, IOException {
-		// Don't allow this
-		if (fileName.equals("default") || fileName.equals("globals"))
-			return;
+	/** Saves a copy without switching the active profile. */
+	public static void saveCopy(String fileName) throws IOException {
+		if (fileName.equalsIgnoreCase("default") || fileName.equalsIgnoreCase("globals"))
+			throw new IOException("Reserved profile name: " + fileName);
 
-		File settingsFolder = new File(MC.gameDirectory + File.separator + "aoba" + File.separator + "settings");
-		if (!settingsFolder.exists() && !settingsFolder.mkdirs()) {
-			throw new IOException("Failed to create settings folder: " + settingsFolder.getAbsolutePath());
-		} else {
-			LogUtils.getLogger().info("Saving config " + fileName + ".");
-			Properties config = new Properties();
-			fillProperties(config, settings);
-			try (FileOutputStream out = new FileOutputStream(settingsFolder.getPath() + File.separator + fileName + ".xml")) {
-				config.storeToXML(out, null);
-			}
-		}
+		Path folder = settingsDirectory();
+		Path file = folder.resolve(fileName + ".xml");
+		if (!folder.equals(file.getParent()))
+			throw new IOException("Expected a profile name without a directory");
+		SettingsFile.write(file, serializeSettings(settings));
 	}
 
-	private static void fillProperties(Properties properties, HashSet<Setting<?>> settings) {
+	private static Properties serializeSettings(HashSet<Setting<?>> settings) {
+		Properties properties = new Properties();
 		for (Setting<?> setting : settings) {
 			try {
 				switch (setting.type) {
@@ -250,59 +236,29 @@ public class SettingManager {
 				default -> throw new IllegalArgumentException("Unexpected value: " + setting.type);
 				}
 			} catch (Exception e) {
-				e.printStackTrace();
+				throw new IllegalStateException("Could not save setting " + setting.ID, e);
 			}
 		}
+		return properties;
 	}
 
-	/**
-	 * Loads the global settings from the globals.xml
-	 */
 	public static void loadGlobalSettings() {
 		try {
-			LogUtils.getLogger().info("Loading global config.");
-
-			// Load config from file.
-			Properties config = new Properties();
-			try (FileInputStream fis = new FileInputStream(MC.gameDirectory + File.separator + "aoba" + File.separator
-					+ "settings" + File.separator + "globals.xml")) {
-				config.loadFromXML(fis);
-			} catch (InvalidPropertiesFormatException e) {
-				LogUtils.getLogger().error("Invalid XML format in properties file: " + e.getMessage());
-			} catch (IOException e) {
-				LogUtils.getLogger().error("IOException while loading properties file: " + e.getMessage());
-			}
-			deserializeSettings(config, globalSettings);
-		} catch (Exception e) {
-			LogUtils.getLogger().error(e.getMessage());
+			globals.loadOrCreate(settingsDirectory().resolve("globals.xml"), data -> deserializeSettings(data, globalSettings));
+		} catch (IOException | RuntimeException e) {
+			LogUtils.getLogger().error("Could not load global settings", e);
 		}
 	}
 
-	/**
-	 * Loads the settings based off of the current configuration value.
-	 */
 	public static void loadSettings() {
 		try {
-			String configName = currentConfig.getValue();
-			LogUtils.getLogger().info("Loading config " + configName + ".");
-
-			// Load config from file.
-			Properties config = new Properties();
-			try (FileInputStream fis = new FileInputStream(MC.gameDirectory + File.separator + "aoba" + File.separator
-					+ "settings" + File.separator + configName + ".xml")) {
-				config.loadFromXML(fis);
-			} catch (InvalidPropertiesFormatException e) {
-				LogUtils.getLogger().error("Invalid XML format in properties file: " + e.getMessage());
-			} catch (IOException e) {
-				LogUtils.getLogger().error("IOException while loading properties file: " + e.getMessage());
-			}
-			deserializeSettings(config, settings);
-		} catch (Exception e) {
-			LogUtils.getLogger().error(e.getMessage());
+			profile.loadOrCreate(settingsDirectory().resolve("default.xml"), data -> deserializeSettings(data, settings));
+		} catch (IOException | RuntimeException e) {
+			LogUtils.getLogger().error("Could not load profile settings", e);
 		}
 	}
 
-	private	static void deserializeSettings(Properties config, HashSet<Setting<?>> settings) {
+	private static void deserializeSettings(Properties config, HashSet<Setting<?>> settings) {
 		for (Setting setting : settings) {
 			try {
 				String value = config.getProperty(setting.ID, null);
